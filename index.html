@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,152 +11,195 @@
 </head>
 <body>
 
-  <header class="topbar">
-    <div class="logo">FUN<span>.</span></div>
-    <div class="top-actions">
-      <button id="openCreate" class="top-icon" title="Create">＋</button>
-      <button id="openMessages" class="top-icon" title="Messages">✉</button>
-    </div>
-  </header>
-
-  <main>
-    <section id="authScreen" class="auth-screen" hidden>
-      <div class="auth-card">
-        <h1>Welcome to <span>FUN.</span></h1>
-        <p>Share moments. Meet people. Have fun.</p>
-        <input id="authName" placeholder="Your name (for sign up)">
-        <input id="authEmail" type="email" placeholder="Email">
-        <input id="authPassword" type="password" placeholder="Password">
-        <button id="signupBtn" class="primary-btn">Create account</button>
-        <button id="loginBtn" class="secondary-btn">Log in</button>
-        <button id="googleBtn" class="google-btn">Continue with Google</button>
-        <p id="authMessage" class="message"></p>
-      </div>
-    </section>
-
-    <section id="appScreen" hidden>
-      <section id="homePage" class="page">
-        <div class="stories-heading">
-          <h2>Stories</h2>
-          <span>Share your day</span>
-        </div>
-        
-<div class="stories" id="storiesList">
-  <button class="story your-story" id="createStoryBtn">
-    <div class="story-ring"><span>＋</span></div>
-    <small>Your story</small>
-  </button>
-</div>
-
-<div class="story-tools">
-  <button id="storyCameraBtn">📸 Create Story</button>
-  <button id="reelCameraBtn">🎬 Create Reel</button>
-</div>
-
-<input id="storyFile" type="file" accept="image/*,video/*" hidden>
-<input id="reelFile" type="file" accept="video/*" hidden>
-
-          <div class="story">
-            <div class="story-ring"><span>🌍</span></div>
-            <small>Explore</small>
-          </div>
-          <div class="story">
-            <div class="story-ring"><span>✨</span></div>
-            <small>Moments</small>
-          </div>
-          <div class="story">
-            <div class="story-ring"><span>🎧</span></div>
-            <small>Music</small>
-          </div>
-        </div>
-
-        <div class="feed-heading">
-          <h2>For you</h2>
-          <span>Latest posts</span>
-        </div>
-        <div id="feed" class="feed">
-          <div class="empty-state">Your feed is waiting for its first post. Be the first!</div>
-        </div>
-      </section>
-
-      <section id="reelsPage" class="page" hidden>
-        <div class="page-title"><h2>Reels</h2><span>Discover videos</span></div>
-        <div id="reelsFeed" class="reels-feed">
-          <div class="empty-state">No videos yet. Share your first video!</div>
-        </div>
-      </section>
-
-      <section id="explorePage" class="page" hidden>
-        <div class="page-title"><h2>Explore</h2><span>Find something new</span></div>
-        <div class="explore-grid" id="exploreGrid"></div>
-      </section>
-
-      <section id="profilePage" class="page" hidden>
-        <div class="profile-header">
-          <div class="profile-avatar" id="profileAvatar">F</div>
-          <h2 id="profileName">Your profile</h2>
-          <p id="profileEmail"></p>
-          <button id="logoutBtn" class="secondary-btn small-btn">Log out</button>
-        </div>
-        <h3 class="section-label">Your posts</h3>
-        <div id="myPosts" class="feed"></div>
-      </section>
-
-      <section id="createPage" class="page" hidden>
-        <div class="page-title"><h2>Create post</h2><span>Share something with the world</span></div>
-        <div class="create-card">
-          <textarea id="postText" placeholder="What's happening?"></textarea>
-          <select id="postType">
-  <option value="post">Normal Post</option>
-  <option value="reel">Reel</option>
-</select>
-
-<div class="creation-tools">
-  <button type="button" id="openCameraBtn">📷 Open Camera</button>
-  <button type="button" id="chooseMediaBtn">🖼️ Gallery</button>
-</div>
-          <label class="upload-label">
-            <span>＋ Add photo or video</span>
-            <input type="file" id="postFile" accept="image/*,video/*">
-          </label>
-          <div id="filePreview" class="file-preview"></div>
-          <button id="publishBtn" class="primary-btn">Share post</button>
-          <p id="postMessage" class="message"></p>
-        </div>
-      </section>
-
-      <section id="messagesPage" class="page" hidden>
-        <div class="page-title"><h2>Messages</h2><span>Coming soon</span></div>
-        <div class="empty-state">Your conversations will appear here.</div>
-      </section>
-    </section>
-  </main>
-
-  <nav id="bottomNav" class="bottom-nav" hidden>
-    <button class="nav-btn active" data-page="homePage"><span>⌂</span><small>Home</small></button>
-    <button class="nav-btn" data-page="reelsPage"><span>▷</span><small>Reels</small></button>
-    <button class="nav-btn create-nav" data-page="createPage"><span>＋</span><small>Create</small></button>
-    <button class="nav-btn" data-page="explorePage"><span>⌕</span><small>Explore</small></button>
-    <button class="nav-btn" data-page="profilePage"><span>◎</span><small>Profile</small></button>
-  </nav>
-<div id="cameraModal" class="camera-modal" hidden>
-  <div class="camera-box">
-    <h2 id="cameraTitle">FUN Camera</h2>
-
-    <video id="cameraPreview" autoplay muted playsinline></video>
-    <canvas id="cameraCanvas" hidden></canvas>
-
-    <div class="camera-controls">
-      <button id="switchCameraBtn">🔄 Switch</button>
-      <button id="captureBtn">● Capture</button>
-      <button id="recordBtn">⏺ Record</button>
-      <button id="stopCameraBtn">✕ Close</button>
-    </div>
-
-    <p id="cameraMessage"></p>
+<header class="topbar">
+  <div class="logo">FUN<span>.</span></div>
+  <div class="top-actions">
+    <button id="openCreate" class="top-icon">＋</button>
+    <button id="openMessages" class="top-icon">✉</button>
+    <button id="openNotifications" class="top-icon">♡</button>
   </div>
-</div>
-  <div id="toast" class="toast"></div>
-  <script type="module" src="app.js"></script>
+</header>
+
+<main>
+
+<section id="authScreen" class="auth-screen" hidden>
+  <div class="auth-card">
+    <h1>Welcome to <span>FUN.</span></h1>
+    <p>Share moments. Meet people. Have fun.</p>
+    <input id="authName" placeholder="Your name (for sign up)">
+    <input id="authEmail" type="email" placeholder="Email">
+    <input id="authPassword" type="password" placeholder="Password">
+    <button id="signupBtn" class="primary-btn">Create account</button>
+    <button id="loginBtn" class="secondary-btn">Log in</button>
+    <button id="googleBtn" class="google-btn">Continue with Google</button>
+    <p id="authMessage" class="message"></p>
+  </div>
+</section>
+
+<section id="appScreen" hidden>
+
+  <section id="homePage" class="page">
+    <div class="stories-heading">
+      <h2>Stories & Moments</h2>
+      <span>Share your day</span>
+    </div>
+
+    <div class="stories" id="storiesList">
+      <button class="story your-story" id="createStoryBtn">
+        <div class="story-ring"><span>＋</span></div>
+        <small>Your story</small>
+      </button>
+    </div>
+
+    <div class="story-tools">
+      <button id="storyCameraBtn">＋ Add Moment</button>
+    </div>
+
+    <input id="storyFile" type="file" accept="image/*" hidden>
+
+    <div class="feed-heading">
+      <h2>For you</h2>
+      <span>Latest posts</span>
+    </div>
+
+    <div id="feed" class="feed">
+      <div class="empty-state">Your feed is waiting for its first post.</div>
+    </div>
+  </section>
+
+  <section id="snapPage" class="page" hidden>
+    <div class="page-title">
+      <h2>FUN Snap 📸</h2>
+      <span>Send a moment that disappears</span>
+    </div>
+
+    <div class="create-card">
+      <p>Share a photo snap with your friends.</p>
+      <input id="snapFile" type="file" accept="image/*" capture="environment">
+      <button id="sendSnapBtn" class="primary-btn">Send Snap</button>
+      <p id="snapMessage" class="message"></p>
+    </div>
+
+    <h3 class="section-label">Received Snaps</h3>
+    <div id="receivedSnaps" class="feed">
+      <div class="empty-state">No snaps yet.</div>
+    </div>
+  </section>
+
+  <section id="explorePage" class="page" hidden>
+    <div class="page-title">
+      <h2>Discover People</h2>
+      <span>Meet friends around the world</span>
+    </div>
+    <input id="userSearch" placeholder="Search people by name or email">
+    <div id="exploreGrid"></div>
+  </section>
+
+  <section id="requestsPage" class="page" hidden>
+    <div class="page-title">
+      <h2>Follow Requests</h2>
+      <span>People who want to follow you</span>
+    </div>
+    <div id="followRequests"></div>
+  </section>
+
+  <section id="profilePage" class="page" hidden>
+    <div class="profile-header">
+      <div class="profile-avatar" id="profileAvatar">F</div>
+      <h2 id="profileName">Your profile</h2>
+      <p id="profileEmail"></p>
+      <div class="profile-stats">
+        <div><strong id="postCount">0</strong><small>Posts</small></div>
+        <div><strong id="followerCount">0</strong><small>Followers</small></div>
+        <div><strong id="followingCount">0</strong><small>Following</small></div>
+      </div>
+      <button id="editProfileBtn" class="secondary-btn">Edit profile</button>
+      <button id="logoutBtn" class="secondary-btn small-btn">Log out</button>
+    </div>
+
+    <h3 class="section-label">Your posts</h3>
+    <div id="myPosts" class="feed"></div>
+
+    <h3 class="section-label">Profile views</h3>
+    <div id="profileViews"></div>
+  </section>
+
+  <section id="createPage" class="page" hidden>
+    <div class="page-title">
+      <h2>Create a post</h2>
+      <span>Share your thoughts</span>
+    </div>
+    <div class="create-card">
+      <textarea id="postText" placeholder="What's happening?"></textarea>
+      <button id="publishBtn" class="primary-btn">Share post</button>
+      <p id="postMessage" class="message"></p>
+    </div>
+  </section>
+
+  <section id="messagesPage" class="page" hidden>
+    <div class="page-title">
+      <h2>Messages</h2>
+      <span>Talk with your friends</span>
+    </div>
+    <div id="chatList"></div>
+    <div id="chatWindow" hidden>
+      <div id="chatHeader"></div>
+      <div id="chatMessages"></div>
+      <div class="chat-input">
+        <input id="dmText" placeholder="Write a message...">
+        <button id="sendDmBtn">Send</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="notificationsPage" class="page" hidden>
+    <div class="page-title">
+      <h2>Notifications</h2>
+    </div>
+    <div id="notificationsList"></div>
+  </section>
+
+  <section id="otherProfilePage" class="page" hidden>
+    <button id="backToExplore" class="secondary-btn">← Back</button>
+    <div class="profile-header">
+      <div class="profile-avatar" id="otherAvatar">U</div>
+      <h2 id="otherName">User</h2>
+      <p id="otherEmail"></p>
+      <div class="profile-stats">
+        <div><strong id="otherPostCount">0</strong><small>Posts</small></div>
+        <div><strong id="otherFollowerCount">0</strong><small>Followers</small></div>
+        <div><strong id="otherFollowingCount">0</strong><small>Following</small></div>
+      </div>
+      <button id="followBtn" class="primary-btn">Follow</button>
+      <button id="messageUserBtn" class="secondary-btn">Message</button>
+    </div>
+    <h3 class="section-label">Posts</h3>
+    <div id="otherPosts" class="feed"></div>
+  </section>
+
+</section>
+</main>
+
+<nav id="bottomNav" class="bottom-nav" hidden>
+  <button class="nav-btn active" data-page="homePage">
+    <span>⌂</span><small>Home</small>
+  </button>
+  <button class="nav-btn" data-page="snapPage">
+    <span>📸</span><small>Snap</small>
+  </button>
+  <button class="nav-btn create-nav" data-page="createPage">
+    <span>＋</span><small>Post</small>
+  </button>
+  <button class="nav-btn" data-page="explorePage">
+    <span>⌕</span><small>Discover</small>
+  </button>
+  <button class="nav-btn" data-page="profilePage">
+    <span>◎</span><small>Profile</small>
+  </button>
+</nav>
+
+<div id="toast" class="toast"></div>
+
+<script type="module" src="app.js"></script>
 </body>
 </html>
