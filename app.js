@@ -4,14 +4,16 @@ import { getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, query, 
 import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
 // 1) Replace these values with your Firebase project's web app configuration.
+
 const firebaseConfig = {
-  apiKey: "PASTE_API_KEY_HERE",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.appspot.com",
-  messagingSenderId: "PASTE_MESSAGING_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyALGaQ-Q3whTl3J69CvlkPWrM4Eg_nfcYY",
+  authDomain: "fun-social-8a28f.firebaseapp.com",
+  projectId: "fun-social-8a28f",
+  storageBucket: "fun-social-8a28f.firebasestorage.app",
+  messagingSenderId: "1093626693945",
+  appId: "1:1093626693945:web:ea07b7d326edc99f5d80e8"
 };
+
 
 const $ = id => document.getElementById(id);
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app), storage = getStorage(app);
