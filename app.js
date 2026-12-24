@@ -30,6 +30,259 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const storage = getStorage(app);
 
+// ======================================
+// FUN CAMERA - STORIES AND REELS
+// ======================================
+
+let funCameraStream = null;
+let funRecorder = null;
+let funChunks = [];
+let funCameraMode = "story";
+let funFacingMode = "user";
+
+const funCamera = document.getElementById("cameraModal");
+const funVideo = document.getElementById("cameraPreview");
+
+async function funUpload(file, folder) {
+  if (!currentUser) throw new Error("Please log in first.");
+
+  const fileRef = ref(
+    storage,
+    `${folder}/${currentUser.uid}/${Date.now()}_${file.name}`
+  );
+
+  await uploadBytes(fileRef, file);
+  return await getDownloadURL(fileRef);
+}
+
+// PUBLISH STORY
+async function funPublishStory(file) {
+  try {
+    if (!currentUser) throw new Error("Please log in.");
+
+    toast("Uploading story...");
+
+    const url = await funUpload(file, "stories");
+
+    await addDoc(collection(db, "stories"), {
+      uid: currentUser.uid,
+      author: currentUser.displayName || "FUN User",
+      mediaUrl: url,
+      mediaType: file.type.startsWith("video") ? "video" : "image",
+      createdAt: serverTimestamp(),
+      expiresAt: Timestamp.fromMillis(
+        Date.now() + 24 * 60 * 60 * 1000
+      )
+    });
+
+    toast("Story uploaded!");
+    if (typeof listenToStories === "function") listenToStories();
+
+  } catch (error) {
+    console.error(error);
+    toast("Story failed: " + error.message);
+  }
+}
+
+// PUBLISH REEL
+async function funPublishReel(file) {
+  try {
+    if (!currentUser) throw new Error("Please log in.");
+
+    toast("Uploading reel...");
+
+    const url = await funUpload(file, "reels");
+
+    await addDoc(collection(db, "posts"), {
+      uid: currentUser.uid,
+      author: currentUser.displayName || "FUN User",
+      text: "",
+      mediaUrl: url,
+      mediaType: "video",
+      postType: "reel",
+      createdAt: serverTimestamp()
+    });
+
+    toast("Reel uploaded!");
+
+  } catch (error) {
+    console.error(error);
+    toast("Reel failed: " + error.message);
+  }
+}
+
+// OPEN CAMERA
+async function funOpenCamera(mode) {
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Camera requires HTTPS and browser support.");
+    }
+
+    funCameraMode = mode;
+
+    funCameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: funFacingMode },
+      audio: true
+    });
+
+    funVideo.srcObject = funCameraStream;
+    funCamera.hidden = false;
+
+    document.getElementById("cameraTitle").textContent =
+      mode === "story" ? "Create Story" : "Create Reel";
+
+    document.getElementById("captureBtn").hidden =
+      mode !== "story";
+
+    document.getElementById("cameraMessage").textContent =
+      "Camera ready!";
+  } catch (error) {
+    console.error(error);
+    toast("Camera error: " + error.message);
+  }
+}
+
+// STOP CAMERA
+function funCloseCamera() {
+  if (funRecorder && funRecorder.state !== "inactive") {
+    funRecorder.stop();
+  }
+
+  if (funCameraStream) {
+    funCameraStream.getTracks().forEach(track => track.stop());
+    funCameraStream = null;
+  }
+
+  funVideo.srcObject = null;
+  funCamera.hidden = true;
+}
+
+// CAMERA BUTTONS
+document.getElementById("storyCameraBtn")
+  ?.addEventListener("click", () => funOpenCamera("story"));
+
+document.getElementById("reelCameraBtn")
+  ?.addEventListener("click", () => funOpenCamera("reel"));
+
+document.getElementById("createStoryBtn")
+  ?.addEventListener("click", () => {
+    document.getElementById("storyFile").click();
+  });
+
+// TAKE PHOTO
+document.getElementById("captureBtn")
+  ?.addEventListener("click", () => {
+    const canvas = document.getElementById("cameraCanvas");
+
+    canvas.width = funVideo.videoWidth;
+    canvas.height = funVideo.videoHeight;
+
+    canvas.getContext("2d").drawImage(
+      funVideo, 0, 0, canvas.width, canvas.height
+    );
+
+    canvas.toBlob(async blob => {
+      if (!blob) return;
+
+      funCloseCamera();
+
+      const file = new File(
+        [blob], "fun-story.jpg", { type: "image/jpeg" }
+      );
+
+      await funPublishStory(file);
+    }, "image/jpeg");
+  });
+
+// RECORD VIDEO
+document.getElementById("recordBtn")
+  ?.addEventListener("click", () => {
+    if (!funCameraStream || !window.MediaRecorder) {
+      toast("Video recording is unavailable.");
+      return;
+    }
+
+    funChunks = [];
+
+    const type = MediaRecorder.isTypeSupported("video/webm")
+      ? "video/webm"
+      : "";
+
+    funRecorder = new MediaRecorder(
+      funCameraStream,
+      type ? { mimeType: type } : {}
+    );
+
+    funRecorder.ondataavailable = event => {
+      if (event.data.size) funChunks.push(event.data);
+    };
+
+    funRecorder.onstop = async () => {
+      const file = new File(
+        funChunks,
+        "fun-video.webm",
+        { type: funRecorder.mimeType || "video/webm" }
+      );
+
+      funCloseCamera();
+
+      if (funCameraMode === "story") {
+        await funPublishStory(file);
+      } else {
+        await funPublishReel(file);
+      }
+    };
+
+    funRecorder.start();
+
+    document.getElementById("cameraMessage").textContent =
+      "Recording... Press Stop to finish.";
+
+    document.getElementById("stopCameraBtn").textContent =
+      "■ Stop recording";
+  });
+
+// STOP OR CLOSE
+document.getElementById("stopCameraBtn")
+  ?.addEventListener("click", () => {
+    if (funRecorder && funRecorder.state === "recording") {
+      funRecorder.stop();
+    } else {
+      funCloseCamera();
+    }
+
+    document.getElementById("stopCameraBtn").textContent =
+      "✕ Close";
+  });
+
+// SWITCH CAMERA
+document.getElementById("switchCameraBtn")
+  ?.addEventListener("click", async () => {
+    funFacingMode =
+      funFacingMode === "user" ? "environment" : "user";
+
+    funCloseCamera();
+    await funOpenCamera(funCameraMode);
+  });
+
+// STORY GALLERY
+document.getElementById("storyFile")
+  ?.addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (file) await funPublishStory(file);
+    event.target.value = "";
+  });
+
+// REEL GALLERY
+document.getElementById("reelFile")
+  ?.addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (file) await funPublishReel(file);
+    event.target.value = "";
+  });
+
+
+
 const $ = id => document.getElementById(id);
 let currentUser = null;
 let allPosts = [];
