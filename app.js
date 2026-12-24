@@ -47,7 +47,7 @@ const $ = id => document.getElementById(id);
 
 // IMPORTANT: Paste your own ImgBB key here.
 // Do not share this key publicly.
-const IMGBB_API_KEY = "PASTE_YOUR_IMGBB_KEY_HERE";
+const IMGBB_API_KEY = "968f890c4e86fc8f28d91fe5d9f7886b";
 
 let currentUser = null;
 let users = [];
