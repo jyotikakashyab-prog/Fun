@@ -18,7 +18,7 @@ import {
 // ========================================
 
 const firebaseConfig = {
-  apiKey: "AIzaSyALGaQ-Q3whTl3J69cvlkPWrM4Eg_nfcYY",
+  apiKey: "AIzaSyALGaQ-Q3whTl3J69CvlkPWrM4Eg_nfcYY",
   authDomain: "fun-social-8a28f.firebaseapp.com",
   projectId: "fun-social-8a28f",
   storageBucket: "fun-social-8a28f.firebasestorage.app",
