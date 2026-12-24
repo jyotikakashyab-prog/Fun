@@ -105,6 +105,15 @@
         <div class="page-title"><h2>Create post</h2><span>Share something with the world</span></div>
         <div class="create-card">
           <textarea id="postText" placeholder="What's happening?"></textarea>
+          <select id="postType">
+  <option value="post">Normal Post</option>
+  <option value="reel">Reel</option>
+</select>
+
+<div class="creation-tools">
+  <button type="button" id="openCameraBtn">📷 Open Camera</button>
+  <button type="button" id="chooseMediaBtn">🖼️ Gallery</button>
+</div>
           <label class="upload-label">
             <span>＋ Add photo or video</span>
             <input type="file" id="postFile" accept="image/*,video/*">
