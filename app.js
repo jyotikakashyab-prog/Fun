@@ -31,12 +31,12 @@ import {
 
 // FIREBASE CONFIG
 const firebaseConfig = {
-  apiKey: "AIzaSyALGaQ-Q3whTl3J69cvlKpWrM4Eg_nfcYY",
+  apiKey: "AIzaSyALGaQ-Q3whTl3J69CvlkPWrM4Eg_nfcYY",
   authDomain: "fun-social-8a28f.firebaseapp.com",
   projectId: "fun-social-8a28f",
   storageBucket: "fun-social-8a28f.firebasestorage.app",
   messagingSenderId: "1093626693945",
-  appId: "1:3626693945:web:ea07b7d326edc99f5d80e8"
+  appId: "1:1093626693945:web:ea07b7d326edc99f5d80e8"
 };
 
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
