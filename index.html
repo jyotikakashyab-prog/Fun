@@ -4,10 +4,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#eee8ff">
   <title>FUN — Social</title>
-  <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -21,9 +23,9 @@
 </header>
 
 <main>
-
 <section id="authScreen" class="auth-screen" hidden>
   <div class="auth-card">
+    <div class="eyebrow">YOUR WORLD, YOUR WAY</div>
     <h1>Welcome to <span>FUN.</span></h1>
     <p>Share moments. Meet people. Have fun.</p>
     <input id="authName" placeholder="Your name (for sign up)">
@@ -40,7 +42,7 @@
 
   <section id="homePage" class="page">
     <div class="stories-heading">
-      <h2>Stories & Moments</h2>
+      <div><div class="eyebrow">LITTLE MOMENTS</div><h2>Stories & Moments</h2></div>
       <span>Share your day</span>
     </div>
 
@@ -52,16 +54,15 @@
     </div>
 
     <div class="story-tools">
-      <button id="storyCameraBtn">＋ Add Moment</button>
+      <button id="storyCameraBtn">◎ Open camera</button>
+      <button id="storyGalleryBtn">＋ Add Moment</button>
     </div>
-
     <input id="storyFile" type="file" accept="image/*" hidden>
 
     <div class="feed-heading">
-      <h2>For you</h2>
+      <div><div class="eyebrow">YOUR COMMUNITY</div><h2>For you</h2></div>
       <span>Latest posts</span>
     </div>
-
     <div id="feed" class="feed">
       <div class="empty-state">Your feed is waiting for its first post.</div>
     </div>
@@ -69,14 +70,46 @@
 
   <section id="snapPage" class="page" hidden>
     <div class="page-title">
-      <h2>FUN Snap 📸</h2>
+      <div class="eyebrow">IN THE MOMENT</div>
+      <h2>FUN Snap <span class="title-spark">✦</span></h2>
       <span>Send a moment that disappears</span>
     </div>
 
-    <div class="create-card">
-      <p>Share a photo snap with your friends.</p>
-      <input id="snapFile" type="file" accept="image/*" capture="environment">
-      <button id="sendSnapBtn" class="primary-btn">Send Snap</button>
+    <div class="snap-studio">
+      <div class="snap-studio-top">
+        <span class="studio-dot"></span>
+        <span>YOUR SNAP STUDIO</span>
+        <span class="studio-live">READY</span>
+      </div>
+
+      <div class="snap-preview-frame" id="snapPreviewWrap">
+        <div class="snap-placeholder">
+          <span class="camera-glyph">◉</span>
+          <strong>Your next moment starts here.</strong>
+          <small>Take a photo or choose one from your gallery.</small>
+        </div>
+        <img id="snapPreview" alt="Snap preview" hidden>
+      </div>
+
+      <div class="snap-studio-actions">
+        <button id="snapCameraBtn" class="camera-launch">
+          <span>◎</span> Open camera
+        </button>
+        <label class="gallery-launch" for="snapFile">▧ Gallery</label>
+      </div>
+
+      <input id="snapFile" type="file" accept="image/*" hidden>
+
+      <label class="field-label" for="snapRecipient">SEND TO</label>
+      <select id="snapRecipient">
+        <option value="">Choose a friend…</option>
+      </select>
+
+      <label class="field-label" for="snapText">ADD A MESSAGE (OPTIONAL)</label>
+      <textarea id="snapText" rows="2" maxlength="300" placeholder="Say something fun…"></textarea>
+
+      <button id="snapClearBtn" class="text-button">Clear photo</button>
+      <button id="sendSnapBtn" class="primary-btn">Send Snap ↗</button>
       <p id="snapMessage" class="message"></p>
     </div>
 
@@ -88,6 +121,7 @@
 
   <section id="explorePage" class="page" hidden>
     <div class="page-title">
+      <div class="eyebrow">FIND YOUR PEOPLE</div>
       <h2>Discover People</h2>
       <span>Meet friends around the world</span>
     </div>
@@ -97,6 +131,7 @@
 
   <section id="requestsPage" class="page" hidden>
     <div class="page-title">
+      <div class="eyebrow">YOUR CONNECTIONS</div>
       <h2>Follow Requests</h2>
       <span>People who want to follow you</span>
     </div>
@@ -106,13 +141,17 @@
   <section id="profilePage" class="page" hidden>
     <div class="profile-header">
       <div class="profile-avatar" id="profileAvatar">F</div>
+      <div class="eyebrow">YOUR FUN SPACE</div>
       <h2 id="profileName">Your profile</h2>
       <p id="profileEmail"></p>
+      <p id="profileBio" class="profile-bio"></p>
+
       <div class="profile-stats">
         <div><strong id="postCount">0</strong><small>Posts</small></div>
         <div><strong id="followerCount">0</strong><small>Followers</small></div>
         <div><strong id="followingCount">0</strong><small>Following</small></div>
       </div>
+
       <button id="editProfileBtn" class="secondary-btn">Edit profile</button>
       <button id="logoutBtn" class="secondary-btn small-btn">Log out</button>
     </div>
@@ -126,6 +165,7 @@
 
   <section id="createPage" class="page" hidden>
     <div class="page-title">
+      <div class="eyebrow">SAY SOMETHING</div>
       <h2>Create a post</h2>
       <span>Share your thoughts</span>
     </div>
@@ -138,6 +178,7 @@
 
   <section id="messagesPage" class="page" hidden>
     <div class="page-title">
+      <div class="eyebrow">STAY CLOSE</div>
       <h2>Messages</h2>
       <span>Talk with your friends</span>
     </div>
@@ -153,9 +194,7 @@
   </section>
 
   <section id="notificationsPage" class="page" hidden>
-    <div class="page-title">
-      <h2>Notifications</h2>
-    </div>
+    <div class="page-title"><h2>Notifications</h2></div>
     <div id="notificationsList"></div>
   </section>
 
@@ -163,8 +202,10 @@
     <button id="backToExplore" class="secondary-btn">← Back</button>
     <div class="profile-header">
       <div class="profile-avatar" id="otherAvatar">U</div>
+      <div class="eyebrow">FUN COMMUNITY</div>
       <h2 id="otherName">User</h2>
       <p id="otherEmail"></p>
+      <p id="otherBio" class="profile-bio"></p>
       <div class="profile-stats">
         <div><strong id="otherPostCount">0</strong><small>Posts</small></div>
         <div><strong id="otherFollowerCount">0</strong><small>Followers</small></div>
@@ -181,25 +222,104 @@
 </main>
 
 <nav id="bottomNav" class="bottom-nav" hidden>
-  <button class="nav-btn active" data-page="homePage">
-    <span>⌂</span><small>Home</small>
-  </button>
-  <button class="nav-btn" data-page="snapPage">
-    <span>📸</span><small>Snap</small>
-  </button>
-  <button class="nav-btn create-nav" data-page="createPage">
-    <span>＋</span><small>Post</small>
-  </button>
-  <button class="nav-btn" data-page="explorePage">
-    <span>⌕</span><small>Discover</small>
-  </button>
-  <button class="nav-btn" data-page="profilePage">
-    <span>◎</span><small>Profile</small>
-  </button>
+  <button class="nav-btn active" data-page="homePage"><span>⌂</span><small>Home</small></button>
+  <button class="nav-btn" data-page="snapPage"><span>◎</span><small>Snap</small></button>
+  <button class="nav-btn create-nav" data-page="createPage"><span>＋</span><small>Post</small></button>
+  <button class="nav-btn" data-page="explorePage"><span>⌕</span><small>Discover</small></button>
+  <button class="nav-btn" data-page="profilePage"><span>◉</span><small>Profile</small></button>
 </nav>
+
+<!-- Camera studio -->
+<div id="cameraModal" class="modal camera-modal" hidden>
+  <div class="camera-shell">
+    <div class="camera-topline">
+      <button id="cameraClose" class="round-control">×</button>
+      <div>
+        <span class="camera-brand">FUN CAMERA</span>
+        <small id="cameraModeLabel">LIVE FILTER STUDIO</small>
+      </div>
+      <button id="cameraFlash" class="round-control">⚡</button>
+    </div>
+
+    <div class="camera-view">
+      <video id="cameraVideo" autoplay playsinline muted></video>
+      <img id="cameraImagePreview" alt="Captured photo" hidden>
+      <div id="cameraHint" class="camera-hint">Allow camera access to start creating.</div>
+      <div class="camera-filter-name" id="cameraFilterName">ORIGINAL</div>
+    </div>
+
+    <div class="filter-strip" id="filterStrip">
+      <button class="filter-chip active" data-filter="none">Original</button>
+      <button class="filter-chip" data-filter="warm">Warm</button>
+      <button class="filter-chip" data-filter="pink">Pink</button>
+      <button class="filter-chip" data-filter="cool">Cool</button>
+      <button class="filter-chip" data-filter="vintage">Vintage</button>
+      <button class="filter-chip" data-filter="mono">B&W</button>
+      <button class="filter-chip" data-filter="dream">Dream</button>
+      <button class="filter-chip" data-filter="sepia">Sepia</button>
+    </div>
+
+    <div class="camera-controls">
+      <button id="cameraGallery" class="camera-side-control">▧<small>Gallery</small></button>
+      <button id="cameraCapture" class="shutter-button"><span></span></button>
+      <button id="cameraFlip" class="camera-side-control">↻<small>Flip</small></button>
+    </div>
+
+    <div class="camera-bottom-actions">
+      <button id="cameraRetake" class="secondary-btn" hidden>Retake</button>
+      <button id="cameraUsePhoto" class="primary-btn" hidden>Use this photo</button>
+    </div>
+
+    <input id="cameraGalleryInput" type="file" accept="image/*" hidden>
+    <canvas id="cameraCanvas" hidden></canvas>
+  </div>
+</div>
+
+<!-- Profile editor -->
+<div id="profileEditModal" class="modal" hidden>
+  <div class="edit-panel">
+    <div class="modal-heading">
+      <div><div class="eyebrow">MAKE IT YOURS</div><h2>Edit profile</h2></div>
+      <button id="profileEditClose" class="round-control">×</button>
+    </div>
+
+    <div class="edit-avatar-area">
+      <div id="editAvatarPreview" class="profile-avatar edit-avatar">F</div>
+      <div>
+        <button id="chooseProfilePhoto" class="secondary-btn">Change photo</button>
+        <button id="takeProfilePhoto" class="text-button">Take a photo</button>
+        <button id="removeProfilePhoto" class="text-button danger-text">Remove photo</button>
+      </div>
+    </div>
+
+    <input id="profilePhotoInput" type="file" accept="image/*" hidden>
+
+    <label class="field-label" for="editDisplayName">DISPLAY NAME</label>
+    <input id="editDisplayName" maxlength="40" placeholder="Your display name">
+
+    <label class="field-label" for="editUsername">USERNAME</label>
+    <input id="editUsername" maxlength="24" placeholder="your_username">
+
+    <label class="field-label" for="editBio">BIO</label>
+    <textarea id="editBio" rows="3" maxlength="160" placeholder="A little about you…"></textarea>
+
+    <button id="saveProfileBtn" class="primary-btn">Save changes</button>
+    <p id="profileEditMessage" class="message"></p>
+  </div>
+</div>
+
+<!-- Opened Snap viewer -->
+<div id="snapViewer" class="modal snap-viewer" hidden>
+  <div class="snap-viewer-card">
+    <button id="snapViewerClose" class="round-control">×</button>
+    <div id="snapViewerContent"></div>
+    <small>THIS SNAP HAS BEEN OPENED</small>
+  </div>
+</div>
 
 <div id="toast" class="toast"></div>
 
 <script type="module" src="app.js"></script>
+<script type="module" src="enhancements.js"></script>
 </body>
 </html>
