@@ -368,6 +368,15 @@
 
 <div id="toast" class="toast" role="status"></div>
 
+  <script>
+window.addEventListener("error", function(e) {
+  alert("JavaScript error: " + (e.message || e.target.src));
+}, true);
+
+window.addEventListener("unhandledrejection", function(e) {
+  alert("Promise error: " + e.reason);
+});
+  </script>
 <script type="module" src="app.js?v=3"></script>
 <script type="module" src="enhancements.js?v=3"></script>
 
