@@ -138,7 +138,23 @@
     <button class="nav-btn" data-page="explorePage"><span>⌕</span><small>Explore</small></button>
     <button class="nav-btn" data-page="profilePage"><span>◎</span><small>Profile</small></button>
   </nav>
+<div id="cameraModal" class="camera-modal" hidden>
+  <div class="camera-box">
+    <h2 id="cameraTitle">FUN Camera</h2>
 
+    <video id="cameraPreview" autoplay muted playsinline></video>
+    <canvas id="cameraCanvas" hidden></canvas>
+
+    <div class="camera-controls">
+      <button id="switchCameraBtn">🔄 Switch</button>
+      <button id="captureBtn">● Capture</button>
+      <button id="recordBtn">⏺ Record</button>
+      <button id="stopCameraBtn">✕ Close</button>
+    </div>
+
+    <p id="cameraMessage"></p>
+  </div>
+</div>
   <div id="toast" class="toast"></div>
   <script type="module" src="app.js"></script>
 </body>
