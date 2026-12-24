@@ -1,75 +1,107 @@
 
 import { getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
 import {
-  getFirestore, doc, setDoc, addDoc, collection, getDocs,
-  query, where, serverTimestamp, Timestamp, updateDoc
+  getAuth,
+  onAuthStateChanged,
+  updateProfile
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  addDoc,
+  collection,
+  getDocs,
+  query,
+  where,
+  onSnapshot,
+  updateDoc,
+  Timestamp,
+  serverTimestamp,
+  limit
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = getApp();
 const auth = getAuth(app);
 const db = getFirestore(app);
+
 const $ = id => document.getElementById(id);
 
-// Paste your existing ImgBB API key here.
-// It must match the key used in app.js.
-const IMGBB_API_KEY = "968f890c4e86fc8f28d91fe5d9f7886b";
-const SPOTIFY_CLIENT_ID = "de8f0663b3cf41eab165294cebef49c9";
+// Use the SAME ImgBB key as app.js.
+const IMGBB_API_KEY = "PASTE_YOUR_IMGBB_KEY_HERE";
 
+// Spotify application settings
+const SPOTIFY_CLIENT_ID = "de8f0663b3cf41eab165294cebef49c9";
 const SPOTIFY_REDIRECT_URI =
   "https://jyotikakashyab-prog.github.io/Fun/";
 
-let signedInUser = null;
-let selectedSnapFile = null;
-let selectedProfileFile = null;
-let currentCameraStream = null;
-let activeCameraFacing = "environment";
-let activeFilter = "none";
+let currentUser = null;
+let cameraStream = null;
+let cameraFacing = "user";
 let cameraDestination = "snap";
 let capturedBlob = null;
-let flashOn = false;
-let removePhotoRequested = false;
-let knownUsers = [];
+let selectedTrack = null;
+let spotifyToken = null;
+let snapListener = null;
 
 const filters = {
-  none: { css: "none", label: "ORIGINAL" },
-  warm: { css: "saturate(1.18) sepia(.18) brightness(1.06)", label: "WARM GLOW" },
-  pink: { css: "saturate(1.15) hue-rotate(325deg) brightness(1.06)", label: "PINK GLOW" },
-  cool: { css: "saturate(.9) hue-rotate(14deg) brightness(1.04)", label: "COOL TONE" },
-  vintage: { css: "sepia(.42) contrast(.92) saturate(.82)", label: "VINTAGE" },
-  mono: { css: "grayscale(1) contrast(1.08)", label: "BLACK & WHITE" },
-  dream: { css: "brightness(1.12) saturate(1.12) blur(.25px)", label: "DREAM SOFT" },
-  sepia: { css: "sepia(.85)", label: "SEPIA" }
+  none: "none",
+  warm: "sepia(15%) saturate(130%)",
+  pink: "hue-rotate(-15deg) saturate(145%)",
+  cool: "hue-rotate(170deg) saturate(80%)",
+  vintage: "sepia(45%) contrast(90%)",
+  mono: "grayscale(100%)",
+  dream: "brightness(1.12) saturate(125%) blur(0.5px)",
+  sepia: "sepia(100%)"
 };
 
-function showToast(message) {
+let currentFilter = "none";
+
+function notify(text) {
   const el = $("toast");
-  if (!el) return;
-  el.textContent = message;
-  el.style.display = "block";
-  clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => el.style.display = "none", 2800);
-}
-
-function safeText(el, value) {
-  if (el) el.textContent = value || "";
-}
-
-function showModal(id, visible) {
-  if ($(id)) $(id).hidden = !visible;
-}
-
-async function uploadToImgBB(file) {
-  if (!IMGBB_API_KEY || IMGBB_API_KEY.includes("PASTE_")) {
-    throw new Error("Add your ImgBB key in enhancements.js first.");
+  if (!el) {
+    alert(text);
+    return;
   }
 
+  el.textContent = text;
+  el.style.display = "block";
+  clearTimeout(notify.timer);
+  notify.timer = setTimeout(() => el.style.display = "none", 2800);
+}
+
+function showMessage(id, text) {
+  if ($(id)) $(id).textContent = text;
+}
+
+function escapeText(text = "") {
+  return String(text).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[c]);
+}
+
+function getName() {
+  return currentUser?.displayName || "FUN User";
+}
+
+async function uploadImage(file) {
   if (!file || !file.type.startsWith("image/")) {
-    throw new Error("Choose an image file.");
+    throw new Error("Please select an image.");
+  }
+
+  if (!IMGBB_API_KEY || IMGBB_API_KEY.includes("PASTE_")) {
+    throw new Error("Add your ImgBB key in enhancements.js.");
   }
 
   if (file.size > 10 * 1024 * 1024) {
-    throw new Error("Choose an image smaller than 10 MB.");
+    throw new Error("Image must be smaller than 10 MB.");
   }
 
   const form = new FormData();
@@ -83,391 +115,289 @@ async function uploadToImgBB(file) {
   const result = await response.json();
 
   if (!response.ok || !result.success) {
-    throw new Error(result.error?.message || "Image upload failed.");
+    throw new Error(result.error?.message || "Upload failed.");
   }
 
   return result.data.display_url;
 }
 
-function setAvatar(el, photoURL, fallback) {
-  if (!el) return;
+function setAvatarPreview(url) {
+  const preview = $("editAvatarPreview");
+  if (!preview) return;
 
-  if (photoURL) {
-    el.innerHTML = "";
-    const img = document.createElement("img");
-    img.src = photoURL;
-    img.alt = "Profile picture";
-    img.referrerPolicy = "no-referrer";
-    el.appendChild(img);
-  } else {
-    el.textContent =
-      (fallback || "F").trim().charAt(0).toUpperCase() || "F";
-  }
+  preview.innerHTML = url
+    ? `<img src="${escapeText(url)}" alt="Profile photo">`
+    : "No photo";
 }
 
-async function refreshProfileUI() {
-  if (!signedInUser) return;
+// --------------------------------------------------
+// PROFILE EDITING
+// --------------------------------------------------
 
-  const snap = await getDocs(
-    query(collection(db, "users"), where("uid", "==", signedInUser.uid))
-  );
+let newProfilePhoto = null;
+let removePhoto = false;
 
-  const profile = snap.empty ? {} : snap.docs[0].data();
-  const name = profile.name || signedInUser.displayName || "FUN User";
-
-  safeText($("profileName"), name);
-  safeText($("profileBio"), profile.bio || "");
-
-  setAvatar(
-    $("profileAvatar"),
-    profile.photoURL || signedInUser.photoURL,
-    name
-  );
-
-  decorateVisibleAvatars();
-}
-
-function decorateVisibleAvatars() {
-  if (!signedInUser) return;
-
-  document.querySelectorAll(".user-item").forEach(item => {
-    const name = item.querySelector("strong")?.textContent?.trim();
-    const person = knownUsers.find(
-      u => (u.name || u.displayName || "FUN User") === name
-    );
-
-    if (person) {
-      setAvatar(item.querySelector(".avatar"), person.photoURL, name);
-    }
-  });
-
-  document.querySelectorAll(".post-card").forEach(card => {
-    const name = card.querySelector(".post-author")?.textContent?.trim();
-
-    const person = knownUsers.find(
-      u => (u.name || u.displayName || "FUN User") === name
-    );
-
-    if (name === (signedInUser.displayName || "")) {
-      setAvatar(
-        card.querySelector(".post-head .avatar"),
-        signedInUser.photoURL,
-        name
-      );
-    } else if (person) {
-      setAvatar(
-        card.querySelector(".post-head .avatar"),
-        person.photoURL,
-        name
-      );
-    }
-  });
-
-  const otherPage = $("otherProfilePage");
-
-  if (otherPage && !otherPage.hidden) {
-    const email = $("otherEmail")?.textContent?.trim();
-    const person = knownUsers.find(u => u.email === email);
-
-    if (person) {
-      setAvatar(
-        $("otherAvatar"),
-        person.photoURL,
-        person.name || person.displayName || "U"
-      );
-      safeText($("otherBio"), person.bio || "");
-    }
-  }
-}
-
-async function loadRecipientOptions() {
-  if (!signedInUser || !$("snapRecipient")) return;
+async function openProfileEditor() {
+  if (!currentUser) return;
 
   try {
-    const snap = await getDocs(collection(db, "users"));
+    const snap = await getDoc(doc(db, "users", currentUser.uid));
+    const profile = snap.exists() ? snap.data() : {};
 
-    knownUsers = snap.docs
-      .map(d => ({ uid: d.id, ...d.data() }))
-      .filter(u => u.uid !== signedInUser.uid);
+    $("editDisplayName").value =
+      profile.name || currentUser.displayName || "";
 
-    const select = $("snapRecipient");
-    const previous = select.value;
+    $("editUsername").value = profile.username || "";
+    $("editBio").value = profile.bio || "";
 
-    select.innerHTML = '<option value="">Choose a friend…</option>';
+    newProfilePhoto = null;
+    removePhoto = false;
 
-    knownUsers.forEach(user => {
-      const option = document.createElement("option");
-      option.value = user.uid;
-      option.textContent =
-        user.name || user.displayName || user.email || "FUN User";
-      select.appendChild(option);
-    });
+    setAvatarPreview(profile.photoURL || currentUser.photoURL || "");
 
-    if (knownUsers.some(u => u.uid === previous)) {
-      select.value = previous;
-    }
-
-    decorateVisibleAvatars();
+    $("profileEditModal").hidden = false;
+    showMessage("profileEditMessage", "");
   } catch (error) {
-    console.error("Could not load Snap recipients", error);
+    notify(error.message);
   }
 }
 
+$("editProfileBtn")?.addEventListener("click", openProfileEditor);
+
+$("profileEditClose")?.addEventListener("click", () => {
+  $("profileEditModal").hidden = true;
+});
+
+$("chooseProfilePhoto")?.addEventListener("click", () => {
+  $("profilePhotoInput").click();
+});
+
+$("profilePhotoInput")?.addEventListener("change", event => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  newProfilePhoto = file;
+  removePhoto = false;
+
+  setAvatarPreview(URL.createObjectURL(file));
+});
+
+$("removeProfilePhoto")?.addEventListener("click", () => {
+  newProfilePhoto = null;
+  removePhoto = true;
+  setAvatarPreview("");
+});
+
+$("takeProfilePhoto")?.addEventListener("click", () => {
+  cameraDestination = "profile";
+  openCamera();
+});
+
+$("saveProfileBtn")?.addEventListener("click", async () => {
+  const name = $("editDisplayName").value.trim();
+  const username = $("editUsername").value.trim().replace(/^@/, "");
+  const bio = $("editBio").value.trim();
+  const button = $("saveProfileBtn");
+
+  if (!name) {
+    return showMessage("profileEditMessage", "Enter your name.");
+  }
+
+  if (username && !/^[a-zA-Z0-9._]{3,20}$/.test(username)) {
+    return showMessage(
+      "profileEditMessage",
+      "Username must be 3–20 characters (letters, numbers, . or _)."
+    );
+  }
+
+  button.disabled = true;
+  showMessage("profileEditMessage", "Saving profile...");
+
+  try {
+    const ref = doc(db, "users", currentUser.uid);
+    const snap = await getDoc(ref);
+    const oldData = snap.exists() ? snap.data() : {};
+
+    let photoURL = oldData.photoURL || currentUser.photoURL || "";
+
+    if (newProfilePhoto) {
+      photoURL = await uploadImage(newProfilePhoto);
+    }
+
+    if (removePhoto) photoURL = "";
+
+    await updateProfile(currentUser, {
+      displayName: name,
+      photoURL: photoURL || null
+    });
+
+    await setDoc(ref, {
+      uid: currentUser.uid,
+      name,
+      displayName: name,
+      username,
+      bio,
+      photoURL,
+      email: currentUser.email || "",
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+
+    $("profileEditModal").hidden = true;
+
+    $("profileName").textContent = name;
+    $("profileBio").textContent = bio;
+
+    if ($("profileAvatar")) {
+      $("profileAvatar").innerHTML = photoURL
+        ? `<img src="${escapeText(photoURL)}" alt="Profile">`
+        : name.charAt(0).toUpperCase();
+    }
+
+    notify("Profile updated!");
+  } catch (error) {
+    showMessage("profileEditMessage", error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+// --------------------------------------------------
 // CAMERA
+// --------------------------------------------------
 
 async function stopCamera() {
-  if (currentCameraStream) {
-    currentCameraStream.getTracks().forEach(track => track.stop());
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
   }
 
-  currentCameraStream = null;
-
-  if ($("cameraVideo")) {
-    $("cameraVideo").srcObject = null;
-  }
+  if ($("cameraVideo")) $("cameraVideo").srcObject = null;
 }
 
-async function openCamera(destination = "snap") {
-  cameraDestination = destination;
-  activeFilter = "none";
-  capturedBlob = null;
-
-  if ($("cameraImagePreview")) $("cameraImagePreview").hidden = true;
-  if ($("cameraVideo")) $("cameraVideo").hidden = false;
-  if ($("cameraRetake")) $("cameraRetake").hidden = true;
-  if ($("cameraUsePhoto")) $("cameraUsePhoto").hidden = true;
-  if ($("cameraCapture")) $("cameraCapture").hidden = false;
-
-  showModal("cameraModal", true);
-  setFilter("none");
-  await startCamera();
-}
-
-async function startCamera() {
-  await stopCamera();
-
-  const video = $("cameraVideo");
-  const hint = $("cameraHint");
-
+async function openCamera() {
   if (!navigator.mediaDevices?.getUserMedia) {
-    safeText(hint, "Camera unavailable. Please use Gallery.");
+    notify("Camera is unavailable. Use the gallery instead.");
     return;
   }
+
+  $("cameraModal").hidden = false;
+  $("cameraImagePreview").hidden = true;
+  $("cameraVideo").hidden = false;
+  $("cameraRetake").hidden = true;
+  $("cameraUsePhoto").hidden = true;
 
   try {
-    currentCameraStream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
+    await stopCamera();
+
+    cameraStream = await navigator.mediaDevices.getUserMedia({
       video: {
-        facingMode: { ideal: activeCameraFacing },
+        facingMode: cameraFacing,
         width: { ideal: 1280 },
-        height: { ideal: 1600 }
-      }
+        height: { ideal: 1280 }
+      },
+      audio: false
     });
 
-    video.srcObject = currentCameraStream;
-    video.hidden = false;
-
-    if (hint) hint.hidden = true;
-
-    await video.play();
+    $("cameraVideo").srcObject = cameraStream;
+    $("cameraVideo").style.filter = filters[currentFilter];
+    $("cameraHint").textContent = "Ready to capture!";
   } catch (error) {
-    safeText(
-      hint,
-      error.name === "NotAllowedError"
-        ? "Camera permission blocked. Allow camera access or use Gallery."
-        : "Couldn't start the camera. Try Gallery instead."
-    );
-
-    if (hint) hint.hidden = false;
+    $("cameraHint").textContent =
+      "Camera permission denied or camera unavailable. Try the gallery.";
+    console.error(error);
   }
 }
 
-function setFilter(name) {
-  activeFilter = filters[name] ? name : "none";
+function closeCamera() {
+  stopCamera();
+  $("cameraModal").hidden = true;
+  capturedBlob = null;
+}
 
-  const filter = filters[activeFilter];
+$("cameraClose")?.addEventListener("click", closeCamera);
 
-  if ($("cameraVideo")) {
-    $("cameraVideo").style.filter = filter.css;
-  }
+$("snapCameraBtn")?.addEventListener("click", () => {
+  cameraDestination = "snap";
+  openCamera();
+});
 
-  if ($("cameraImagePreview")) {
-    $("cameraImagePreview").style.filter = filter.css;
-  }
+$("storyCameraBtn")?.addEventListener("click", () => {
+  cameraDestination = "story";
+  openCamera();
+});
 
-  safeText($("cameraFilterName"), filter.label);
+$("takeProfilePhoto")?.addEventListener("click", () => {
+  cameraDestination = "profile";
+  openCamera();
+});
+
+$("cameraFlip")?.addEventListener("click", async () => {
+  cameraFacing = cameraFacing === "user" ? "environment" : "user";
+  await openCamera();
+});
+
+$("cameraFlash")?.addEventListener("click", () => {
+  notify("Flash depends on your device camera support.");
+});
+
+$("filterStrip")?.addEventListener("click", event => {
+  const chip = event.target.closest(".filter-chip");
+  if (!chip) return;
+
+  currentFilter = chip.dataset.filter || "none";
+
+  $("cameraVideo").style.filter = filters[currentFilter];
+  $("cameraImagePreview").style.filter = filters[currentFilter];
+
+  $("cameraFilterName").textContent =
+    currentFilter.charAt(0).toUpperCase() + currentFilter.slice(1);
 
   document.querySelectorAll(".filter-chip").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.filter === activeFilter
-    );
+    button.classList.toggle("active", button === chip);
   });
-}
+});
 
-function capturePhoto() {
+$("cameraCapture")?.addEventListener("click", () => {
   const video = $("cameraVideo");
+  const canvas = $("cameraCanvas");
 
-  if (!currentCameraStream || !video || !video.videoWidth) {
-    showToast("Start the camera first, or choose a photo from Gallery.");
-    return;
+  if (!video.videoWidth) {
+    return notify("Camera is not ready.");
   }
 
-  const canvas = $("cameraCanvas");
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
 
   const context = canvas.getContext("2d");
-  context.filter = filters[activeFilter].css;
 
-  if (activeCameraFacing === "user") {
+  if (cameraFacing === "user") {
     context.translate(canvas.width, 0);
     context.scale(-1, 1);
   }
 
+  context.filter = filters[currentFilter];
   context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
   canvas.toBlob(blob => {
-    if (!blob) {
-      showToast("Couldn't capture this photo.");
-      return;
-    }
+    if (!blob) return notify("Could not capture photo.");
 
     capturedBlob = blob;
-
     $("cameraImagePreview").src = URL.createObjectURL(blob);
-    $("cameraImagePreview").style.filter = "none";
     $("cameraImagePreview").hidden = false;
     $("cameraVideo").hidden = true;
-
-    $("cameraCapture").hidden = true;
     $("cameraRetake").hidden = false;
     $("cameraUsePhoto").hidden = false;
-
-    safeText($("cameraModeLabel"), "PHOTO PREVIEW");
-  }, "image/jpeg", 0.92);
-}
-
-function showSnapPreview(file) {
-  const img = $("snapPreview");
-  const placeholder = $("snapPreviewWrap")?.querySelector(".snap-placeholder");
-
-  if (placeholder) placeholder.hidden = true;
-
-  if (img) {
-    img.src = URL.createObjectURL(file);
-    img.hidden = false;
-  }
-}
-
-function clearSnapPhoto() {
-  selectedSnapFile = null;
-
-  if ($("snapFile")) $("snapFile").value = "";
-
-  if ($("snapPreview")) {
-    $("snapPreview").src = "";
-    $("snapPreview").hidden = true;
-  }
-
-  const placeholder = $("snapPreviewWrap")?.querySelector(".snap-placeholder");
-
-  if (placeholder) placeholder.hidden = false;
-}
-
-function showProfilePhotoPreview(file) {
-  const preview = $("editAvatarPreview");
-  if (!preview) return;
-
-  setAvatar(
-    preview,
-    URL.createObjectURL(file),
-    signedInUser?.displayName || "F"
-  );
-}
-
-function useCameraPhoto() {
-  if (!capturedBlob) return;
-
-  const file = new File(
-    [capturedBlob],
-    `fun-${Date.now()}.jpg`,
-    { type: "image/jpeg" }
-  );
-
-  if (cameraDestination === "profile") {
-    selectedProfileFile = file;
-    removePhotoRequested = false;
-    showProfilePhotoPreview(file);
-  } else if (cameraDestination === "story") {
-    const transfer = new DataTransfer();
-    transfer.items.add(file);
-    $("storyFile").files = transfer.files;
-    $("storyFile").dispatchEvent(
-      new Event("change", { bubbles: true })
-    );
-  } else {
-    selectedSnapFile = file;
-    showSnapPreview(file);
-  }
-
-  closeCamera();
-
-  showToast(
-    cameraDestination === "profile"
-      ? "Profile photo selected."
-      : cameraDestination === "story"
-      ? "Photo added to your Moment."
-      : "Snap photo ready!"
-  );
-}
-
-async function closeCamera() {
-  await stopCamera();
-  showModal("cameraModal", false);
-}
-
-// Camera buttons
-
-$("cameraClose")?.addEventListener("click", closeCamera);
-$("cameraCapture")?.addEventListener("click", capturePhoto);
-$("cameraUsePhoto")?.addEventListener("click", useCameraPhoto);
+    $("cameraHint").textContent = "Photo captured!";
+  }, "image/jpeg", 0.9);
+});
 
 $("cameraRetake")?.addEventListener("click", () => {
   capturedBlob = null;
   $("cameraImagePreview").hidden = true;
   $("cameraVideo").hidden = false;
-  $("cameraCapture").hidden = false;
   $("cameraRetake").hidden = true;
   $("cameraUsePhoto").hidden = true;
-
-  safeText($("cameraModeLabel"), "LIVE FILTER STUDIO");
-});
-
-$("cameraFlip")?.addEventListener("click", async () => {
-  activeCameraFacing =
-    activeCameraFacing === "environment" ? "user" : "environment";
-
-  await startCamera();
-});
-
-$("cameraFlash")?.addEventListener("click", async () => {
-  flashOn = !flashOn;
-
-  const track = currentCameraStream?.getVideoTracks?.()[0];
-
-  if (track && track.getCapabilities?.().torch) {
-    try {
-      await track.applyConstraints({
-        advanced: [{ torch: flashOn }]
-      });
-    } catch {
-      showToast("Flash could not be switched on.");
-    }
-  } else {
-    showToast("Flash is not supported by this camera.");
-    flashOn = false;
-  }
+  $("cameraHint").textContent = "Take another photo.";
 });
 
 $("cameraGallery")?.addEventListener("click", () => {
@@ -475,377 +405,600 @@ $("cameraGallery")?.addEventListener("click", () => {
 });
 
 $("cameraGalleryInput")?.addEventListener("change", event => {
-  const file = event.target.files?.[0];
+  const file = event.target.files[0];
   if (!file) return;
 
-  if (cameraDestination === "profile") {
-    selectedProfileFile = file;
-    showProfilePhotoPreview(file);
-  } else if (cameraDestination === "story") {
-    const transfer = new DataTransfer();
-    transfer.items.add(file);
-    $("storyFile").files = transfer.files;
-    $("storyFile").dispatchEvent(
-      new Event("change", { bubbles: true })
+  if (!file.type.startsWith("image/")) {
+    notify("Choose an image file.");
+    return;
+  }
+
+  capturedBlob = file;
+  $("cameraImagePreview").src = URL.createObjectURL(file);
+  $("cameraImagePreview").hidden = false;
+  $("cameraVideo").hidden = true;
+  $("cameraRetake").hidden = false;
+  $("cameraUsePhoto").hidden = false;
+  $("cameraHint").textContent = "Gallery photo selected.";
+});
+
+$("cameraUsePhoto")?.addEventListener("click", async () => {
+  if (!capturedBlob) return;
+
+  const button = $("cameraUsePhoto");
+  button.disabled = true;
+
+  try {
+    const file = new File(
+      [capturedBlob],
+      "fun-camera.jpg",
+      { type: "image/jpeg" }
     );
-  } else {
-    selectedSnapFile = file;
-    showSnapPreview(file);
+
+    if (cameraDestination === "profile") {
+      newProfilePhoto = file;
+      removePhoto = false;
+      setAvatarPreview(URL.createObjectURL(file));
+
+      $("profileEditModal").hidden = false;
+      closeCamera();
+      return;
+    }
+
+    const mediaUrl = await uploadImage(file);
+
+    if (cameraDestination === "story") {
+      await addDoc(collection(db, "stories"), {
+        uid: currentUser.uid,
+        author: getName(),
+        mediaUrl,
+        createdAt: serverTimestamp(),
+        expiresAt: Timestamp.fromDate(
+          new Date(Date.now() + 24 * 60 * 60 * 1000)
+        )
+      });
+
+      notify("Story shared!");
+    } else {
+      $("snapPreview").src = mediaUrl;
+      $("snapPreviewWrap").hidden = false;
+      $("snapPreview").dataset.mediaUrl = mediaUrl;
+      notify("Snap photo ready. Choose a friend and send it.");
+    }
+
+    closeCamera();
+  } catch (error) {
+    notify(error.message);
+  } finally {
+    button.disabled = false;
   }
-
-  closeCamera();
-  event.target.value = "";
 });
 
-document.querySelectorAll(".filter-chip").forEach(button => {
-  button.addEventListener("click", () => {
-    setFilter(button.dataset.filter);
-  });
-});
+$("snapFile")?.addEventListener("change", async event => {
+  const file = event.target.files[0];
+  if (!file) return;
 
-$("snapCameraBtn")?.addEventListener("click", () => {
-  openCamera("snap");
-});
-
-$("storyCameraBtn")?.addEventListener("click", event => {
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  openCamera("story");
-}, true);
-
-$("storyGalleryBtn")?.addEventListener("click", () => {
-  $("storyFile").click();
-});
-
-$("snapFile")?.addEventListener("change", event => {
-  const file = event.target.files?.[0];
-
-  if (file) {
-    selectedSnapFile = file;
-    showSnapPreview(file);
+  try {
+    const url = await uploadImage(file);
+    $("snapPreview").src = url;
+    $("snapPreview").dataset.mediaUrl = url;
+    $("snapPreviewWrap").hidden = false;
+    notify("Snap photo ready!");
+  } catch (error) {
+    notify(error.message);
   }
 });
 
-$("snapClearBtn")?.addEventListener("click", clearSnapPhoto);
+$("snapClearBtn")?.addEventListener("click", () => {
+  $("snapPreview").src = "";
+  $("snapPreview").dataset.mediaUrl = "";
+  $("snapPreviewWrap").hidden = true;
+  $("snapText").value = "";
+  $("snapFile").value = "";
+});
 
-// SEND SNAP
+// --------------------------------------------------
+// SNAP RECIPIENTS AND SENDING
+// --------------------------------------------------
 
-$("sendSnapBtn")?.addEventListener("click", async event => {
-  event.preventDefault();
-  event.stopImmediatePropagation();
+async function loadSnapRecipients() {
+  if (!currentUser) return;
 
-  if (!signedInUser) {
-    return showToast("Please log in first.");
+  try {
+    const snap = await getDocs(collection(db, "users"));
+    const select = $("snapRecipient");
+
+    select.innerHTML = '<option value="">Choose a friend</option>';
+
+    snap.docs.forEach(d => {
+      if (d.id === currentUser.uid) return;
+
+      const user = d.data();
+      const option = document.createElement("option");
+      option.value = d.id;
+      option.textContent =
+        user.name || user.username || user.email || "FUN User";
+
+      select.appendChild(option);
+    });
+  } catch (error) {
+    console.error("Recipient loading:", error);
   }
+}
 
-  const to = $("snapRecipient")?.value;
-  const friend = knownUsers.find(u => u.uid === to);
-  const text = $("snapText")?.value?.trim() || "";
+$("sendSnapBtn")?.addEventListener("click", async () => {
+  const to = $("snapRecipient").value;
+  const text = $("snapText").value.trim();
+  const mediaUrl = $("snapPreview").dataset.mediaUrl || "";
 
-  if (!friend) return showToast("Choose a friend first.");
+  if (!to) return showMessage("snapMessage", "Choose a friend first.");
 
-  if (!text && !selectedSnapFile) {
-    return showToast("Take a photo or write a message first.");
+  if (!text && !mediaUrl) {
+    return showMessage("snapMessage", "Add a photo or message.");
   }
 
   const button = $("sendSnapBtn");
   button.disabled = true;
-  button.textContent = "Sending…";
+  showMessage("snapMessage", "Sending Snap...");
 
   try {
-    const mediaUrl = selectedSnapFile
-      ? await uploadToImgBB(selectedSnapFile)
-      : "";
+    const recipient = await getDoc(doc(db, "users", to));
+    const recipientData = recipient.exists() ? recipient.data() : {};
 
     await addDoc(collection(db, "snaps"), {
-      from: signedInUser.uid,
-      fromName: signedInUser.displayName || "FUN User",
-      to: friend.uid,
-      toName: friend.name || friend.displayName || "FUN User",
+      from: currentUser.uid,
+      fromName: getName(),
+      to,
+      toName: recipientData.name || "FUN User",
       text,
       mediaUrl,
       status: "sent",
       createdAt: serverTimestamp(),
-      expiresAt: Timestamp.fromMillis(
-        Date.now() + 24 * 60 * 60 * 1000
+      expiresAt: Timestamp.fromDate(
+        new Date(Date.now() + 24 * 60 * 60 * 1000)
       )
     });
 
-    clearSnapPhoto();
     $("snapText").value = "";
-    $("snapRecipient").value = "";
+    $("snapPreview").src = "";
+    $("snapPreview").dataset.mediaUrl = "";
+    $("snapPreviewWrap").hidden = true;
+    $("snapFile").value = "";
 
-    showToast("Your Snap has been sent!");
+    showMessage("snapMessage", "Snap sent!");
+    notify("Snap sent!");
   } catch (error) {
-    showToast("Snap failed: " + error.message);
+    showMessage("snapMessage", error.message);
   } finally {
     button.disabled = false;
-    button.textContent = "Send Snap ↗";
   }
-}, true);
+});
 
-// PROFILE EDITOR
+// --------------------------------------------------
+// RECEIVED SNAP VIEWER
+// --------------------------------------------------
 
-async function openProfileEditor() {
-  if (!signedInUser) return;
+function listenForReceivedSnaps() {
+  if (!currentUser) return;
+
+  if (snapListener) snapListener();
+
+  snapListener = onSnapshot(
+    query(
+      collection(db, "snaps"),
+      where("to", "==", currentUser.uid),
+      limit(100)
+    ),
+    snapshot => {
+      const container = $("receivedSnaps");
+      if (!container) return;
+
+      container.innerHTML = "";
+
+      const available = snapshot.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .filter(s => {
+          const expiry = s.expiresAt?.toMillis?.();
+          return s.status !== "opened" &&
+            (!expiry || expiry > Date.now());
+        });
+
+      available.forEach(snap => {
+        const button = document.createElement("button");
+        button.className = "user-item snap-item";
+        button.textContent = `📸 ${snap.fromName || "Friend"} sent a Snap`;
+        button.addEventListener("click", () => openReceivedSnap(snap));
+        container.appendChild(button);
+      });
+
+      if (!available.length) {
+        container.textContent = "No new Snaps.";
+      }
+    },
+    error => console.error("Snap listener:", error)
+  );
+}
+
+async function openReceivedSnap(snap) {
+  const viewer = $("snapViewer");
+  const content = $("snapViewerContent");
+
+  if (!viewer || !content) return;
 
   try {
-    const snap = await getDocs(
-      query(collection(db, "users"), where("uid", "==", signedInUser.uid))
-    );
+    // Mark as opened so it is no longer available in the app.
+    await updateDoc(doc(db, "snaps", snap.id), {
+      status: "opened"
+    });
 
-    const profile = snap.empty ? {} : snap.docs[0].data();
+    content.innerHTML = "";
 
-    $("editDisplayName").value =
-      profile.name || signedInUser.displayName || "";
+    const heading = document.createElement("h3");
+    heading.textContent = `Snap from ${snap.fromName || "Friend"}`;
+    content.appendChild(heading);
 
-    $("editUsername").value = profile.username || "";
-    $("editBio").value = profile.bio || "";
+    if (snap.mediaUrl) {
+      const image = document.createElement("img");
+      image.src = snap.mediaUrl;
+      image.alt = "Snap";
+      image.style.maxWidth = "100%";
+      image.style.borderRadius = "16px";
+      content.appendChild(image);
+    }
 
-    selectedProfileFile = null;
-    removePhotoRequested = false;
+    if (snap.text) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = snap.text;
+      content.appendChild(paragraph);
+    }
 
-    setAvatar(
-      $("editAvatarPreview"),
-      profile.photoURL || signedInUser.photoURL,
-      profile.name || signedInUser.displayName || "F"
-    );
-
-    safeText($("profileEditMessage"), "");
-    showModal("profileEditModal", true);
+    viewer.hidden = false;
   } catch (error) {
-    showToast(error.message);
+    notify(error.message);
   }
 }
 
-$("editProfileBtn")?.addEventListener("click", event => {
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  openProfileEditor();
-}, true);
-
-$("profileEditClose")?.addEventListener("click", () => {
-  showModal("profileEditModal", false);
+$("snapViewerClose")?.addEventListener("click", () => {
+  $("snapViewer").hidden = true;
+  $("snapViewerContent").innerHTML = "";
 });
 
-$("chooseProfilePhoto")?.addEventListener("click", () => {
-  $("profilePhotoInput").click();
-});
+// --------------------------------------------------
+// SPOTIFY PKCE AUTHENTICATION
+// --------------------------------------------------
 
-$("takeProfilePhoto")?.addEventListener("click", () => {
-  openCamera("profile");
-});
+function base64URL(buffer) {
+  return btoa(String.fromCharCode(...new Uint8Array(buffer)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
 
-$("removeProfilePhoto")?.addEventListener("click", () => {
-  selectedProfileFile = null;
-  removePhotoRequested = true;
+async function createSpotifyLogin() {
+  const random = crypto.getRandomValues(new Uint8Array(64));
+  const verifier = base64URL(random);
 
-  if ($("profilePhotoInput")) {
-    $("profilePhotoInput").value = "";
-  }
-
-  setAvatar(
-    $("editAvatarPreview"),
-    "",
-    $("editDisplayName").value || "F"
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(verifier)
   );
-});
 
-$("profilePhotoInput")?.addEventListener("change", event => {
-  const file = event.target.files?.[0];
+  const challenge = base64URL(digest);
 
-  if (file) {
-    selectedProfileFile = file;
-    removePhotoRequested = false;
-    showProfilePhotoPreview(file);
-  }
-});
+  localStorage.setItem("fun_spotify_verifier", verifier);
 
-$("saveProfileBtn")?.addEventListener("click", async () => {
-  if (!signedInUser) return;
+  const params = new URLSearchParams({
+    client_id: SPOTIFY_CLIENT_ID,
+    response_type: "code",
+    redirect_uri: SPOTIFY_REDIRECT_URI,
+    code_challenge_method: "S256",
+    code_challenge: challenge,
+    scope: "user-read-private"
+  });
 
-  const name = $("editDisplayName").value.trim();
-  const username = $("editUsername").value
-    .trim()
-    .replace(/^@/, "")
-    .toLowerCase();
+  window.location.href =
+    "https://accounts.spotify.com/authorize?" + params.toString();
+}
 
-  const bio = $("editBio").value.trim();
+async function exchangeSpotifyCode() {
+  const params = new URLSearchParams(location.search);
+  const code = params.get("code");
 
-  if (!name) {
-    return safeText(
-      $("profileEditMessage"),
-      "Please enter a display name."
-    );
-  }
+  if (!code) return;
 
-  if (username && !/^[a-z0-9._]{3,24}$/.test(username)) {
-    return safeText(
-      $("profileEditMessage"),
-      "Username must be 3–24 characters: letters, numbers, dots or underscores."
-    );
-  }
-
-  const button = $("saveProfileBtn");
-  button.disabled = true;
-  button.textContent = "Saving…";
+  const verifier = localStorage.getItem("fun_spotify_verifier");
+  if (!verifier) return;
 
   try {
-    let photoURL = signedInUser.photoURL || "";
+    const response = await fetch(
+      "https://accounts.spotify.com/api/token",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: new URLSearchParams({
+          client_id: SPOTIFY_CLIENT_ID,
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: SPOTIFY_REDIRECT_URI,
+          code_verifier: verifier
+        })
+      }
+    );
 
-    if (selectedProfileFile) {
-      photoURL = await uploadToImgBB(selectedProfileFile);
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error_description || "Spotify login failed.");
     }
 
-    if (removePhotoRequested) {
-      photoURL = "";
+    spotifyToken = data.access_token;
+    localStorage.setItem("fun_spotify_token", spotifyToken);
+    localStorage.setItem(
+      "fun_spotify_expiry",
+      String(Date.now() + data.expires_in * 1000)
+    );
+
+    localStorage.removeItem("fun_spotify_verifier");
+
+    history.replaceState({}, document.title, location.pathname);
+    notify("Spotify connected!");
+  } catch (error) {
+    notify(error.message);
+  }
+}
+
+async function getSpotifyToken() {
+  const savedToken = localStorage.getItem("fun_spotify_token");
+  const expiry = Number(localStorage.getItem("fun_spotify_expiry") || 0);
+
+  if (savedToken && Date.now() < expiry - 60000) {
+    spotifyToken = savedToken;
+    return savedToken;
+  }
+
+  spotifyToken = null;
+  localStorage.removeItem("fun_spotify_token");
+  return null;
+}
+
+$("openSpotifySearch")?.addEventListener("click", async () => {
+  await getSpotifyToken();
+
+  if (!spotifyToken) {
+    createSpotifyLogin();
+    return;
+  }
+
+  $("spotifyModal").hidden = false;
+});
+
+$("spotifyClose")?.addEventListener("click", () => {
+  $("spotifyModal").hidden = true;
+});
+
+async function searchSpotify() {
+  const term = $("spotifySearchInput").value.trim();
+  if (!term) return;
+
+  await getSpotifyToken();
+
+  if (!spotifyToken) {
+    return showMessage("spotifyMessage", "Connect Spotify first.");
+  }
+
+  showMessage("spotifyMessage", "Searching...");
+  $("spotifyResults").innerHTML = "";
+
+  try {
+    const response = await fetch(
+      "https://api.spotify.com/v1/search?" +
+      new URLSearchParams({
+        q: term,
+        type: "track",
+        limit: "10"
+      }),
+      {
+        headers: { Authorization: `Bearer ${spotifyToken}` }
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error?.message || "Spotify search failed.");
     }
 
-    await updateProfile(signedInUser, {
-      displayName: name,
-      photoURL: photoURL || null
+    const tracks = data.tracks?.items || [];
+
+    if (!tracks.length) {
+      return showMessage("spotifyMessage", "No songs found.");
+    }
+
+    showMessage("spotifyMessage", "");
+
+    tracks.forEach(track => {
+      const artist = track.artists.map(a => a.name).join(", ");
+      const image = track.album.images?.[2]?.url ||
+        track.album.images?.[0]?.url || "";
+
+      const item = document.createElement("button");
+      item.className = "spotify-track";
+
+      item.innerHTML = `
+        ${image ? `<img src="${escapeText(image)}" alt="">` : ""}
+        <span>
+          <strong>${escapeText(track.name)}</strong>
+          <small>${escapeText(artist)}</small>
+        </span>
+      `;
+
+      item.addEventListener("click", () => {
+        selectedTrack = {
+          title: track.name,
+          artist,
+          album: track.album.name,
+          image,
+          spotifyUrl: track.external_urls.spotify
+        };
+
+        $("selectedSpotifyTrack").innerHTML = `
+          ${image ? `<img src="${escapeText(image)}" alt="">` : ""}
+          <span>${escapeText(track.name)} — ${escapeText(artist)}</span>
+        `;
+
+        $("spotifyModal").hidden = true;
+        notify("Song added to your Note!");
+      });
+
+      $("spotifyResults").appendChild(item);
+    });
+  } catch (error) {
+    showMessage("spotifyMessage", error.message);
+  }
+}
+
+$("spotifySearchBtn")?.addEventListener("click", searchSpotify);
+
+$("spotifySearchInput")?.addEventListener("keydown", event => {
+  if (event.key === "Enter") searchSpotify();
+});
+
+// --------------------------------------------------
+// NOTES
+// --------------------------------------------------
+
+async function publishNote() {
+  if (!currentUser) return;
+
+  const text = $("noteText").value.trim();
+
+  if (!text && !selectedTrack) {
+    return showMessage("noteMessage", "Write a Note or add a song.");
+  }
+
+  if (text.length > 100) {
+    return showMessage("noteMessage", "Notes have a 100-character limit.");
+  }
+
+  try {
+    await addDoc(collection(db, "notes"), {
+      uid: currentUser.uid,
+      name: getName(),
+      text,
+      track: selectedTrack,
+      createdAt: serverTimestamp(),
+      expiresAt: Timestamp.fromDate(
+        new Date(Date.now() + 24 * 60 * 60 * 1000)
+      )
     });
 
-    await setDoc(
-      doc(db, "users", signedInUser.uid),
-      {
-        uid: signedInUser.uid,
-        name,
-        username,
-        bio,
-        photoURL,
-        email: signedInUser.email || "",
-        updatedAt: serverTimestamp()
-      },
-      { merge: true }
-    );
+    $("noteText").value = "";
+    selectedTrack = null;
+    $("selectedSpotifyTrack").innerHTML = "";
 
-    await signedInUser.reload();
-    signedInUser = auth.currentUser;
-
-    safeText($("profileName"), name);
-    safeText($("profileBio"), bio);
-    setAvatar($("profileAvatar"), photoURL, name);
-
-    showModal("profileEditModal", false);
-    showToast("Your profile has been updated!");
-
-    await loadRecipientOptions();
-    decorateVisibleAvatars();
+    showMessage("noteMessage", "Note shared!");
+    notify("Your Note is live!");
+    loadNotes();
   } catch (error) {
-    safeText($("profileEditMessage"), error.message);
-  } finally {
-    button.disabled = false;
-    button.textContent = "Save changes";
+    showMessage("noteMessage", error.message);
   }
-});
+}
 
-// OPEN RECEIVED SNAP
+$("publishNoteBtn")?.addEventListener("click", publishNote);
 
-$("receivedSnaps")?.addEventListener("click", async event => {
-  const button = event.target.closest("button");
-  if (!button) return;
-
-  event.preventDefault();
-  event.stopImmediatePropagation();
-
-  if (!signedInUser) return;
-
-  const card = button.closest(".snap-item");
-  const senderName =
-    card?.querySelector("strong")?.textContent || "A friend";
+async function loadNotes() {
+  if (!currentUser) return;
 
   try {
-    const q = query(
-      collection(db, "snaps"),
-      where("to", "==", signedInUser.uid),
-      where("status", "in", ["sent", "delivered"])
+    const snap = await getDocs(
+      query(collection(db, "notes"), limit(100))
     );
 
-    const snaps = await getDocs(q);
+    const container = $("notesList");
+    if (!container) return;
 
-    const chosen = snaps.docs
+    container.innerHTML = "";
+
+    const notes = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
-      .filter(s => (s.fromName || "Friend") === senderName)
-      .filter(s => {
-        const expiry = s.expiresAt?.toMillis?.();
+      .filter(note => {
+        const expiry = note.expiresAt?.toMillis?.();
         return !expiry || expiry > Date.now();
       })
       .sort((a, b) =>
         (b.createdAt?.toMillis?.() || 0) -
         (a.createdAt?.toMillis?.() || 0)
-      )[0];
+      );
 
-    if (!chosen) {
-      return showToast("This Snap is no longer available.");
-    }
+    notes.forEach(note => {
+      const item = document.createElement("div");
+      item.className = "note-card";
 
-    await updateDoc(doc(db, "snaps", chosen.id), {
-      status: "opened",
-      openedAt: serverTimestamp()
+      const text = document.createElement("p");
+      text.textContent = `${note.name || "FUN User"}: ${note.text || ""}`;
+      item.appendChild(text);
+
+      if (note.track) {
+        const track = document.createElement("a");
+        track.href = note.track.spotifyUrl;
+        track.target = "_blank";
+        track.rel = "noopener noreferrer";
+        track.className = "note-track";
+
+        track.innerHTML = `
+          ${note.track.image
+            ? `<img src="${escapeText(note.track.image)}" alt="">`
+            : ""}
+          <span>
+            <strong>${escapeText(note.track.title)}</strong>
+            <small>${escapeText(note.track.artist)}</small>
+            <small>♫ Listen on Spotify</small>
+          </span>
+        `;
+
+        item.appendChild(track);
+      }
+
+      container.appendChild(item);
     });
 
-    const content = $("snapViewerContent");
-    content.innerHTML = "";
-
-    if (chosen.mediaUrl) {
-      const img = document.createElement("img");
-      img.src = chosen.mediaUrl;
-      img.alt = "Opened Snap";
-      content.appendChild(img);
+    if (!notes.length) {
+      container.textContent = "No Notes yet.";
     }
-
-    if (chosen.text) {
-      const p = document.createElement("p");
-      p.textContent = chosen.text;
-      content.appendChild(p);
-    }
-
-    if (!chosen.mediaUrl && !chosen.text) {
-      content.textContent = `${senderName} sent you a Snap.`;
-    }
-
-    showModal("snapViewer", true);
   } catch (error) {
-    showToast(error.message);
+    console.error("Notes:", error);
   }
-}, true);
+}
 
-$("snapViewerClose")?.addEventListener("click", () => {
-  showModal("snapViewer", false);
-});
-
-$("backToExplore")?.addEventListener("click", () => {
-  setTimeout(decorateVisibleAvatars, 100);
-});
-
-// LOGIN STATE
+// --------------------------------------------------
+// STARTUP
+// --------------------------------------------------
 
 onAuthStateChanged(auth, async user => {
-  signedInUser = user;
+  currentUser = user;
 
   if (!user) {
-    await stopCamera();
+    if (snapListener) {
+      snapListener();
+      snapListener = null;
+    }
     return;
   }
 
-  await loadRecipientOptions();
-  await refreshProfileUI();
+  try {
+    await Promise.all([
+      loadSnapRecipients(),
+      loadNotes()
+    ]);
+
+    listenForReceivedSnaps();
+  } catch (error) {
+    console.error("Enhancements startup:", error);
+  }
 });
 
-// Update avatar display when app.js redraws content.
-const observer = new MutationObserver(() => {
-  if (signedInUser) decorateVisibleAvatars();
-});
+exchangeSpotifyCode();
 
-observer.observe(document.body, {
-  childList: true,
-  subtree: true
-});
-
-// Stop camera when leaving the page.
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) stopCamera();
-});
-
-console.log("FUN camera and profile studio ready ✨");
+console.log("FUN enhancements loaded ✨");
