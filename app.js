@@ -17,12 +17,12 @@ import {
 
 // PASTE YOUR EXISTING FIREBASE CONFIG VALUES HERE.
 const firebaseConfig = {
-  apiKey: "PASTE_YOUR_API_KEY",
-  authDomain: "PASTE_YOUR_AUTH_DOMAIN",
+  apiKey: "AIzaSyALGaQ-Q3whTl3J69CvlkPWrM4Eg_nfcYY",
+  authDomain: "fun-social-8a28f.firebaseapp.com",
   projectId: "fun-social-8a28f",
-  storageBucket: "PASTE_YOUR_STORAGE_BUCKET",
-  messagingSenderId: "PASTE_YOUR_MESSAGING_SENDER_ID",
-  appId: "PASTE_YOUR_APP_ID"
+  storageBucket: "fun-social-8a28f.firebasestorage.app",
+  messagingSenderId: "1093626693945",
+  appId: "1:1093626693945:web:ea07b7d326edc99f5d80e8"
 };
 
 const app = initializeApp(firebaseConfig);
