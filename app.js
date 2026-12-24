@@ -959,27 +959,315 @@ async function loadChatMessages() {
   }
 }
 
-$("sendDmBtn")?.addEventListener("click", async () => {
-  const text = $("dmText").value.trim();
 
-  if (!text || !currentChatId) return;
+ // MESSAGES — INSTAGRAM STYLE
+
+let chatMessagesUnsub = null;
+
+function getChatPerson(chat) {
+  const otherUid = chat.members.find(uid => uid !== currentUser.uid);
+  return getUser(otherUid);
+}
+
+function formatMessageTime(timestamp) {
+  if (!timestamp?.toDate) return "";
+  return timestamp.toDate().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+// SEARCH PEOPLE TO START A CHAT
+function searchPeopleToMessage(search = "") {
+  const container = $("newChatResults");
+  if (!container) return;
+
+  container.innerHTML = "";
+
+  const term = search.trim().toLowerCase();
+
+  if (!term) return;
+
+  const matches = users.filter(user =>
+    user.uid !== currentUser?.uid &&
+    (
+      (user.name || "").toLowerCase().includes(term) ||
+      (user.username || "").toLowerCase().includes(term)
+    )
+  ).slice(0, 15);
+
+  if (!matches.length) {
+    container.textContent = "No people found.";
+    return;
+  }
+
+  matches.forEach(user => {
+    const button = document.createElement("button");
+    button.className = "user-item";
+    button.innerHTML = `
+      ${avatarHTML(user)}
+      <div>
+        <strong>${escapeHTML(user.name || "FUN User")}</strong>
+        <small>@${escapeHTML(user.username || "user")}</small>
+      </div>
+      <span>Message</span>
+    `;
+
+    button.onclick = () => openChat(user);
+    container.appendChild(button);
+  });
+}
+
+$("newChatSearch")?.addEventListener("input", event => {
+  searchPeopleToMessage(event.target.value);
+});
+
+// LOAD INBOX
+async function loadChats() {
+  if (!currentUser) return;
+
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, "chats"),
+        where("members", "array-contains", currentUser.uid)
+      )
+    );
+
+    const container = $("chatList");
+    if (!container) return;
+
+    container.innerHTML = "";
+
+    const chatItems = await Promise.all(
+      snap.docs.map(async d => {
+        const chat = { id: d.id, ...d.data() };
+        const person = getChatPerson(chat);
+
+        let lastMessage = null;
+
+        try {
+          const latest = await getDocs(
+            query(
+              collection(db, "chats", chat.id, "messages"),
+              orderBy("createdAt", "desc"),
+              limit(1)
+            )
+          );
+
+          if (!latest.empty) {
+            lastMessage = latest.docs[0].data();
+          }
+        } catch (error) {
+          console.error("Last message error:", error);
+        }
+
+        return { chat, person, lastMessage };
+      })
+    );
+
+    chatItems.sort((a, b) =>
+      dateValue(b.lastMessage?.createdAt) -
+      dateValue(a.lastMessage?.createdAt)
+    );
+
+    chatItems.forEach(({ chat, person, lastMessage }) => {
+      const button = document.createElement("button");
+      button.className = "user-item chat-inbox-item";
+
+      const preview = lastMessage
+        ? `${lastMessage.uid === currentUser.uid ? "You: " : ""}${lastMessage.text || ""}`
+        : "Start a conversation";
+
+      button.innerHTML = `
+        ${avatarHTML(person)}
+        <div class="chat-inbox-details">
+          <strong>${escapeHTML(person.name || "FUN User")}</strong>
+          <small>${escapeHTML(preview)}</small>
+        </div>
+        <span class="chat-time">
+          ${escapeHTML(formatMessageTime(lastMessage?.createdAt))}
+        </span>
+      `;
+
+      button.onclick = () => openChat(person, chat.id);
+      container.appendChild(button);
+    });
+
+    if (!container.children.length) {
+      container.textContent = "No conversations yet. Search for someone above!";
+    }
+  } catch (error) {
+    toast("Inbox: " + error.message);
+  }
+}
+
+// OPEN OR CREATE CONVERSATION
+async function openChat(user, existingChatId = null) {
+  if (!currentUser || !user?.uid) return;
+
+  try {
+    currentChatUser = user;
+    currentChatId = existingChatId;
+
+    if (!currentChatId) {
+      const snap = await getDocs(
+        query(
+          collection(db, "chats"),
+          where("members", "array-contains", currentUser.uid)
+        )
+      );
+
+      const existing = snap.docs.find(d =>
+        d.data().members.includes(user.uid)
+      );
+
+      if (existing) {
+        currentChatId = existing.id;
+      } else {
+        const newChat = await addDoc(collection(db, "chats"), {
+          members: [currentUser.uid, user.uid],
+          createdAt: serverTimestamp()
+        });
+
+        currentChatId = newChat.id;
+      }
+    }
+
+    const header = $("chatHeader");
+
+    if (header) {
+      header.innerHTML = `
+        ${avatarHTML(user)}
+        <strong>${escapeHTML(user.name || "FUN User")}</strong>
+      `;
+    }
+
+    $("chatWindow").hidden = false;
+    setPage("messagesPage");
+
+    const search = $("newChatSearch");
+    if (search) search.value = "";
+
+    if ($("newChatResults")) {
+      $("newChatResults").innerHTML = "";
+    }
+
+    loadChatMessages();
+    loadChats();
+
+  } catch (error) {
+    toast("Could not open chat: " + error.message);
+  }
+}
+
+// LIVE CHAT MESSAGES
+function loadChatMessages() {
+  if (!currentChatId) return;
+
+  if (chatMessagesUnsub) {
+    chatMessagesUnsub();
+    chatMessagesUnsub = null;
+  }
+
+  const container = $("chatMessages");
+  if (!container) return;
+
+  container.innerHTML = "Loading messages...";
+
+  const messagesQuery = query(
+    collection(db, "chats", currentChatId, "messages"),
+    orderBy("createdAt", "asc"),
+    limit(100)
+  );
+
+  chatMessagesUnsub = onSnapshot(
+    messagesQuery,
+    snapshot => {
+      container.innerHTML = "";
+
+      if (snapshot.empty) {
+        container.innerHTML = "<p>Say hello and start chatting!</p>";
+        return;
+      }
+
+      snapshot.docs.forEach(d => {
+        const msg = d.data();
+        const mine = msg.uid === currentUser.uid;
+
+        const sender = mine
+          ? {
+              name: "You",
+              photoURL: currentUser.photoURL || ""
+            }
+          : {
+              name: msg.senderName || currentChatUser?.name || "FUN User",
+              photoURL: msg.senderPhoto || currentChatUser?.photoURL || ""
+            };
+
+        const item = document.createElement("div");
+        item.className = mine
+          ? "chat-message mine"
+          : "chat-message theirs";
+
+        item.innerHTML = `
+          <div class="chat-sender">${avatarHTML(sender, "chat-avatar")}
+            <strong>${escapeHTML(sender.name)}</strong>
+          </div>
+          <div class="chat-bubble">${escapeHTML(msg.text || "")}</div>
+          <small class="chat-message-time">
+            ${escapeHTML(formatMessageTime(msg.createdAt))}
+          </small>
+        `;
+
+        container.appendChild(item);
+      });
+
+      container.scrollTop = container.scrollHeight;
+    },
+    error => toast("Messages: " + error.message)
+  );
+}
+
+// SEND MESSAGE
+async function sendDirectMessage() {
+  const input = $("dmText");
+  const text = input?.value.trim();
+
+  if (!text || !currentChatId || !currentChatUser) return;
+
+  const button = $("sendDmBtn");
+  if (button) button.disabled = true;
 
   try {
     await addDoc(
       collection(db, "chats", currentChatId, "messages"),
       {
         uid: currentUser.uid,
+        senderName: currentUser.displayName || "FUN User",
+        senderPhoto: currentUser.photoURL || "",
         text,
         createdAt: serverTimestamp()
       }
     );
 
-    $("dmText").value = "";
-    loadChatMessages();
+    input.value = "";
   } catch (error) {
-    toast(error.message);
+    toast("Message failed: " + error.message);
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+$("sendDmBtn")?.addEventListener("click", sendDirectMessage);
+
+$("dmText")?.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    sendDirectMessage();
   }
 });
+
 
 // RECEIVED SNAPS
 
