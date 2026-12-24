@@ -13,7 +13,7 @@ const $ = id => document.getElementById(id);
 
 // Paste your existing ImgBB API key here.
 // It must match the key used in app.js.
-const IMGBB_API_KEY = "PASTE_THE_SAME_IMGBB_KEY_HERE";
+const IMGBB_API_KEY = "968f890c4e86fc8f28d91fe5d9f7886b";
 
 let signedInUser = null;
 let selectedSnapFile = null;
