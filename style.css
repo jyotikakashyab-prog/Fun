@@ -330,3 +330,66 @@ h2 { font-size: 19px; margin: 0; }
 [hidden] {
   display: none !important;
 }
+
+/* FUN CAMERA */
+.camera-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #080808;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+
+.camera-modal[hidden] {
+  display: none !important;
+}
+
+.camera-box {
+  width: 100%;
+  max-width: 480px;
+  text-align: center;
+  color: white;
+}
+
+#cameraPreview {
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  background: #181818;
+  border-radius: 18px;
+}
+
+.camera-controls {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.camera-controls button,
+.story-tools button,
+.creation-tools button {
+  padding: 12px 16px;
+  border: none;
+  border-radius: 12px;
+  background: #8b5cf6;
+  color: white;
+  font-weight: bold;
+}
+
+.story-tools,
+.creation-tools {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+#postType {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  margin: 10px 0;
+}
