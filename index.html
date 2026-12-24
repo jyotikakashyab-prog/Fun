@@ -39,11 +39,22 @@
           <h2>Stories</h2>
           <span>Share your day</span>
         </div>
-        <div class="stories">
-          <div class="story your-story">
-            <div class="story-ring"><span>＋</span></div>
-            <small>Your story</small>
-          </div>
+        
+<div class="stories" id="storiesList">
+  <button class="story your-story" id="createStoryBtn">
+    <div class="story-ring"><span>＋</span></div>
+    <small>Your story</small>
+  </button>
+</div>
+
+<div class="story-tools">
+  <button id="storyCameraBtn">📸 Create Story</button>
+  <button id="reelCameraBtn">🎬 Create Reel</button>
+</div>
+
+<input id="storyFile" type="file" accept="image/*,video/*" hidden>
+<input id="reelFile" type="file" accept="video/*" hidden>
+
           <div class="story">
             <div class="story-ring"><span>🌍</span></div>
             <small>Explore</small>
