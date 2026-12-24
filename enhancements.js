@@ -14,6 +14,10 @@ const $ = id => document.getElementById(id);
 // Paste your existing ImgBB API key here.
 // It must match the key used in app.js.
 const IMGBB_API_KEY = "968f890c4e86fc8f28d91fe5d9f7886b";
+const SPOTIFY_CLIENT_ID = "de8f0663b3cf41eab165294cebef49c9";
+
+const SPOTIFY_REDIRECT_URI =
+  "https://jyotikakashyab-prog.github.io/Fun/";
 
 let signedInUser = null;
 let selectedSnapFile = null;
