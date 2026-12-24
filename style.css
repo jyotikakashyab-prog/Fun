@@ -164,3 +164,22 @@ main{margin-top:32px}
 .camera-modal{padding:12px}
 .snap-preview-frame{height:270px}
 }
+
+/* FIX: Hidden screens and modals must never block taps */
+[hidden] {
+  display: none !important;
+}
+
+button,
+a,
+input,
+textarea,
+select {
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.modal[hidden] {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
