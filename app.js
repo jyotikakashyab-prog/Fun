@@ -1,653 +1,452 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, updateProfile, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, query, where, orderBy, onSnapshot, serverTimestamp, updateDoc, limit, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
+import {
+  getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
+  signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup,
+  updateProfile, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+  getFirestore, collection, addDoc, doc, setDoc, getDoc,
+  onSnapshot, query, orderBy, serverTimestamp, deleteDoc
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+import {
+  getStorage, ref, uploadBytes, getDownloadURL
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+// PASTE YOUR EXISTING FIREBASE CONFIG VALUES HERE.
 const firebaseConfig = {
-  apiKey: "AIzaSyALGaQ-Q3whTl3J69CvlkPWrM4Eg_nfcYY",
-  authDomain: "fun-social-8a28f.firebaseapp.com",
+  apiKey: "PASTE_YOUR_API_KEY",
+  authDomain: "PASTE_YOUR_AUTH_DOMAIN",
   projectId: "fun-social-8a28f",
-  storageBucket: "fun-social-8a28f.firebasestorage.app",
-  messagingSenderId: "1093626693945",
-  appId: "1:1093626693945:web:ea07b7d326edc99f5d80e8"
+  storageBucket: "PASTE_YOUR_STORAGE_BUCKET",
+  messagingSenderId: "PASTE_YOUR_MESSAGING_SENDER_ID",
+  appId: "PASTE_YOUR_APP_ID"
 };
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const storage = getStorage(app);
-const provider = new GoogleAuthProvider();
+
 const $ = id => document.getElementById(id);
+let currentUser = null;
+let allPosts = [];
+let unsubscribePosts = null;
+const commentListeners = {};
 
-let user = null;
-let activeChat = null;
-let stopFeed, stopMessages, roomUnsub;
-let roomId = null;
-let dinoScore = 0;
-
-function toast(msg) {
-  $("toast").textContent = msg;
-  $("toast").style.display = "block";
-  setTimeout(() => {
-    $("toast").style.display = "none";
-  }, 2600);
+function escapeHTML(value = "") {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#039;"
+  })[char]);
 }
 
-const safe = s => String(s ?? "").replace(
-  /[&<>"']/g,
-  c => ({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  }[c])
-);
-
-const initials = n => (n || "F").trim().slice(0,1).toUpperCase();
-
-function page(id) {
-  document.querySelectorAll(".page").forEach(x =>
-    x.classList.toggle("active", x.id === id)
-  );
-  document.querySelectorAll(".nav").forEach(x =>
-    x.classList.toggle("active", x.dataset.page === id)
-  );
+function toast(message) {
+  const el = $("toast");
+  el.textContent = message;
+  el.style.display = "block";
+  setTimeout(() => el.style.display = "none", 2500);
 }
 
-document.querySelectorAll(".nav").forEach(b => {
-  b.onclick = () => page(user ? b.dataset.page : "auth");
-});
+function showPage(pageId) {
+  document.querySelectorAll(".page").forEach(page => {
+    page.hidden = page.id !== pageId;
+  });
 
-function authError(e) {
-  $("authMessage").textContent = e.message;
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.page === pageId);
+  });
 }
 
-async function googleLogin() {
-  try {
-    await signInWithPopup(auth, provider);
-  } catch(e) {
-    authError(e);
+function showApp() {
+  $("authScreen").hidden = true;
+  $("appScreen").hidden = false;
+  $("bottomNav").hidden = false;
+  $("profileName").textContent = currentUser.displayName || "FUN User";
+  $("profileEmail").textContent = currentUser.email || "";
+  $("profileAvatar").textContent =
+    (currentUser.displayName || currentUser.email || "F")[0].toUpperCase();
+  showPage("homePage");
+}
+
+function showAuth() {
+  $("authScreen").hidden = false;
+  $("appScreen").hidden = true;
+  $("bottomNav").hidden = true;
+}
+
+// Sign up
+$("signupBtn").addEventListener("click", async () => {
+  const name = $("authName").value.trim();
+  const email = $("authEmail").value.trim();
+  const password = $("authPassword").value;
+
+  if (!name || !email || password.length < 6) {
+    $("authMessage").textContent = "Enter your name, email and a password of at least 6 characters.";
+    return;
   }
-}
 
-$("loginGoogle").onclick = googleLogin;
-$("authGoogle").onclick = googleLogin;
-
-async function ensureProfile(u, name) {
-  const r = doc(db, "users", u.uid);
-  const s = await getDoc(r);
-  if (!s.exists()) {
-    await setDoc(r, {
-      uid: u.uid,
-      name: name || u.displayName || "Member",
-      country: "",
-      bio: "",
+  try {
+    const result = await createUserWithEmailAndPassword(auth, email, password);
+    await updateProfile(result.user, { displayName: name });
+    await setDoc(doc(db, "users", result.user.uid), {
+      uid: result.user.uid,
+      name,
+      email,
       createdAt: serverTimestamp()
     });
+    toast("Welcome to FUN!");
+  } catch (error) {
+    $("authMessage").textContent = error.message;
   }
-}
+});
 
-$("signUp").onclick = async () => {
-  try {
-    const name = $("authName").value.trim();
-    const email = $("authEmail").value.trim();
-    const pass = $("authPassword").value;
-    if (!name || pass.length < 6)
-      throw Error("Enter a name and password of at least 6 characters.");
-
-    const c = await createUserWithEmailAndPassword(auth,email,pass);
-    await updateProfile(c.user,{displayName:name});
-    await ensureProfile(c.user,name);
-    await updateDoc(doc(db,"users",c.user.uid),{name});
-    await loadProfile();
-  } catch(e) {
-    authError(e);
-  }
-};
-
-$("signIn").onclick = async () => {
+// Login
+$("loginBtn").addEventListener("click", async () => {
   try {
     await signInWithEmailAndPassword(
       auth,
       $("authEmail").value.trim(),
       $("authPassword").value
     );
-  } catch(e) {
-    authError(e);
+  } catch (error) {
+    $("authMessage").textContent = error.message;
   }
-};
+});
 
-$("logout").onclick = () => signOut(auth);
-async function loadProfile() {
-  const s = await getDoc(doc(db,"users",user.uid));
-  const p = s.data() || {};
-
-  $("miniName").textContent = p.name || "Member";
-  $("miniAvatar").textContent = initials(p.name);
-  $("profileAvatar").textContent = initials(p.name);
-  $("profileName").textContent = p.name || "Member";
-  $("profileEmail").textContent = user.email;
-  $("bio").value = p.bio || "";
-  $("country").value = p.country || "";
-}
-
-$("saveProfile").onclick = async () => {
+// Google login
+$("googleBtn").addEventListener("click", async () => {
   try {
-    await updateDoc(doc(db,"users",user.uid),{
-      bio: $("bio").value.trim(),
-      country: $("country").value.trim()
-    });
-    toast("Profile saved!");
-  } catch(e) {
-    toast(e.message);
+    const provider = new GoogleAuthProvider();
+    const result = await signInWithPopup(auth, provider);
+    await setDoc(doc(db, "users", result.user.uid), {
+      uid: result.user.uid,
+      name: result.user.displayName || "FUN User",
+      email: result.user.email,
+      createdAt: serverTimestamp()
+    }, { merge: true });
+  } catch (error) {
+    $("authMessage").textContent = error.message;
   }
-};
+});
 
-async function upload(file,folder) {
-  if (!file) return null;
+// Authentication state
+onAuthStateChanged(auth, user => {
+  currentUser = user;
 
-  if (!/^(image|video)\//.test(file.type))
-    throw Error("Choose an image or video.");
+  if (user) {
+    showApp();
+    listenToPosts();
+  } else {
+    if (unsubscribePosts) unsubscribePosts();
+    showAuth();
+  }
+});
 
-  if (file.size > 20 * 1024 * 1024)
-    throw Error("Maximum file size is 20 MB.");
+// Navigation
+document.querySelectorAll(".nav-btn").forEach(btn => {
+  btn.addEventListener("click", () => showPage(btn.dataset.page));
+});
 
-  const path = `${folder}/${user.uid}/${Date.now()}`;
-  const r = ref(storage,path);
+$("openCreate").addEventListener("click", () => showPage("createPage"));
+$("openMessages").addEventListener("click", () => showPage("messagesPage"));
 
-  await uploadBytes(r,file);
-  return getDownloadURL(r);
-}
+$("logoutBtn").addEventListener("click", async () => {
+  await signOut(auth);
+});
 
-$("publish").onclick = async () => {
+// Preview selected photo or video
+$("postFile").addEventListener("change", () => {
+  const file = $("postFile").files[0];
+  const preview = $("filePreview");
+  preview.innerHTML = "";
+
+  if (!file) return;
+
+  const url = URL.createObjectURL(file);
+  const element = document.createElement(
+    file.type.startsWith("video/") ? "video" : "img"
+  );
+  element.src = url;
+
+  if (element.tagName === "VIDEO") {
+    element.controls = true;
+  }
+
+  preview.appendChild(element);
+});
+
+// Create a post
+$("publishBtn").addEventListener("click", async () => {
+  if (!currentUser) return;
+
+  const text = $("postText").value.trim();
+  const file = $("postFile").files[0];
+  const message = $("postMessage");
+
+  if (!text && !file) {
+    message.textContent = "Write something or select a photo/video.";
+    return;
+  }
+
   try {
-    const text = $("postText").value.trim();
-    const file = $("postFile").files[0];
+    $("publishBtn").disabled = true;
+    $("publishBtn").textContent = "Publishing...";
+    let mediaUrl = "";
+    let mediaType = "";
 
-    if (!text && !file)
-      throw Error("Write something first.");
+    if (file) {
+      const fileRef = ref(
+        storage,
+        `posts/${currentUser.uid}/${Date.now()}_${file.name}`
+      );
+      await uploadBytes(fileRef, file);
+      mediaUrl = await getDownloadURL(fileRef);
+      mediaType = file.type.startsWith("video/") ? "video" : "image";
+    }
 
-    const mediaUrl = await upload(file,"posts");
-
-    await addDoc(collection(db,"posts"),{
-      uid: user.uid,
-      author: user.displayName || "Member",
+    await addDoc(collection(db, "posts"), {
+      uid: currentUser.uid,
+      author: currentUser.displayName || "FUN User",
       text,
       mediaUrl,
-      mediaType: file?.type || "",
+      mediaType,
       createdAt: serverTimestamp()
     });
 
     $("postText").value = "";
     $("postFile").value = "";
-    toast("Post shared!");
-  } catch(e) {
-    toast(e.message);
+    $("filePreview").innerHTML = "";
+    message.textContent = "Your post is live!";
+    showPage("homePage");
+    toast("Posted successfully!");
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    $("publishBtn").disabled = false;
+    $("publishBtn").textContent = "Share post";
   }
-};
+});
 
-function mediaLink(url) {
-  try {
-    const u = new URL(url);
-    return u.protocol === "https:" &&
-      u.hostname === "firebasestorage.googleapis.com"
-      ? safe(u.href) : "";
-  } catch {
-    return "";
-  }
-}
+// Listen for posts in real time
+function listenToPosts() {
+  if (unsubscribePosts) unsubscribePosts();
 
-function listenFeed() {
-  if (stopFeed) stopFeed();
-
-  const q = query(
-    collection(db,"posts"),
-    orderBy("createdAt","desc"),
-    limit(50)
+  const postsQuery = query(
+    collection(db, "posts"),
+    orderBy("createdAt", "desc")
   );
 
-  stopFeed = onSnapshot(q,s => {
-    const posts = s.docs.map(d => d.data());
+  unsubscribePosts = onSnapshot(postsQuery, snapshot => {
+    allPosts = snapshot.docs.map(item => ({
+      id: item.id,
+      ...item.data()
+    }));
 
-    $("feedList").innerHTML = posts.map(p => {
-      const url = mediaLink(p.mediaUrl);
-      const media = !url ? "" :
-        p.mediaType?.startsWith("video")
-        ? `<video controls class="postmedia" src="${url}"></video>`
-        : `<img class="postmedia" src="${url}" alt="Post">`;
-
-      return `<article class="post">
-        <b>${safe(p.author)}</b>
-        <p>${safe(p.text)}</p>
-        ${media}
-      </article>`;
-    }).join("") || "No posts yet.";
-
-    $("reelList").innerHTML = posts.map(p => {
-      if (p.videoId)
-        return `<div class="reel">
-          <iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(p.videoId)}" allowfullscreen loading="lazy"></iframe>
-          <p>${safe(p.author)}</p>
-        </div>`;
-
-      const url = mediaLink(p.mediaUrl);
-      if (url && p.mediaType?.startsWith("video"))
-        return `<div class="reel">
-          <video controls src="${url}"></video>
-        </div>`;
-
-      return "";
-    }).join("") || "No videos yet.";
-  },e => toast(e.message));
-}
-
-function youtubeId(url) {
-  try {
-    const u = new URL(url);
-    let id = null;
-
-    if (u.hostname === "youtu.be")
-      id = u.pathname.slice(1);
-
-    if (["youtube.com","www.youtube.com","m.youtube.com"].includes(u.hostname))
-      id = u.searchParams.get("v") ||
-        u.pathname.split("/")[2];
-
-    return /^[\w-]{11}$/.test(id || "") ? id : null;
-  } catch {
-    return null;
-  }
-}
-
-$("addVideoUrl").onclick = async () => {
-  try {
-    const id = youtubeId($("videoUrl").value.trim());
-
-    if (!id)
-      throw Error("Enter a valid YouTube link.");
-
-    await addDoc(collection(db,"posts"),{
-      uid: user.uid,
-      author: user.displayName || "Member",
-      text: "Shared a video",
-      videoId: id,
-      createdAt: serverTimestamp()
-    });
-
-    $("videoUrl").value = "";
-    toast("Video shared!");
-  } catch(e) {
-    toast(e.message);
-  }
-};
-let cachedPeople = [];
-
-async function loadPeople() {
-  const s = await getDocs(
-    query(collection(db,"users"),limit(100))
-  );
-
-  cachedPeople = s.docs.map(d => d.data())
-    .filter(p => p.uid !== user.uid);
-
-  renderPeople(cachedPeople);
-}
-
-function renderPeople(people) {
-  $("peopleList").innerHTML = people.map(p =>
-    `<div class="person">
-      <div class="avatar">${safe(initials(p.name))}</div>
-      <div>
-        <b>${safe(p.name)}</b>
-        <p>${safe(p.country || "FUN member")}</p>
-      </div>
-      <button data-add="${safe(p.uid)}">Add friend</button>
-    </div>`
-  ).join("") || "No other members yet.";
-
-  document.querySelectorAll("[data-add]").forEach(b => {
-    b.onclick = () => sendRequest(b.dataset.add,b);
+    renderPosts();
+  }, error => {
+    $("feed").innerHTML =
+      `<div class="empty-state">Couldn't load posts: ${escapeHTML(error.message)}</div>`;
   });
 }
 
-$("peopleSearch").oninput = () => {
-  const term = $("peopleSearch").value.toLowerCase();
-
-  renderPeople(cachedPeople.filter(p =>
-    `${p.name} ${p.country}`.toLowerCase().includes(term)
-  ));
-};
-
-async function sendRequest(to,b) {
-  try {
-    await setDoc(doc(db,"friendRequests",`${user.uid}_${to}`),{
-      from: user.uid,
-      to,
-      status: "pending",
-      createdAt: serverTimestamp()
-    });
-
-    b.disabled = true;
-    b.textContent = "Request sent";
-  } catch(e) {
-    toast(e.message);
-  }
-}
-
-function chatId(a,b) {
-  return [a,b].sort().join("_");
-}
-
-async function loadFriends() {
-  const incoming = await getDocs(query(
-    collection(db,"friendRequests"),
-    where("to","==",user.uid),
-    where("status","==","pending")
-  ));
-
-  $("requests").innerHTML = "";
-
-  for (const d of incoming.docs) {
-    const r = d.data();
-    const u = await getDoc(doc(db,"users",r.from));
-
-    const el = document.createElement("div");
-    el.className = "person";
-
-    el.innerHTML = `<b>${safe(u.data()?.name || "Member")}</b>
-      <button>Accept</button>`;
-
-    el.querySelector("button").onclick = async () => {
-      try {
-        await runTransaction(db,async t => {
-          t.update(d.ref,{status:"accepted"});
-          t.set(doc(db,"friendships",chatId(user.uid,r.from)),{
-            members: [user.uid,r.from],
-            createdAt: serverTimestamp()
-          });
-        });
-
-        await loadFriends();
-      } catch(e) {
-        toast(e.message);
-      }
-    };
-
-    $("requests").appendChild(el);
-  }
-
-  const fs = await getDocs(query(
-    collection(db,"friendships"),
-    where("members","array-contains",user.uid)
-  ));
-
-  let opts = '<option value="">Select a friend</option>';
-  let html = "";
-  const seen = new Set();
-
-  for (const d of fs.docs) {
-    const other = d.data().members.find(x => x !== user.uid);
-    if (!other || seen.has(other)) continue;
-    seen.add(other);
-
-    const u = await getDoc(doc(db,"users",other));
-    const n = safe(u.data()?.name || "Friend");
-
-    opts += `<option value="${safe(other)}">${n}</option>`;
-    html += `<div class="person"><b>${n}</b></div>`;
-  }
-
-  $("friendsList").innerHTML = html || "No friends yet.";
-  $("chatFriend").innerHTML = opts;
-}
-
-$("chatFriend").onchange = () => {
-  activeChat = $("chatFriend").value;
-  listenMessages();
-};
-
-function listenMessages() {
-  if (stopMessages) stopMessages();
-  $("messages").innerHTML = "";
-
-  if (!activeChat) return;
-
-  const q = query(
-    collection(db,"chats",chatId(user.uid,activeChat),"messages"),
-    orderBy("createdAt","desc"),
-    limit(100)
-  );
-
-  stopMessages = onSnapshot(q,s => {
-    $("messages").innerHTML = s.docs.slice().reverse().map(d => {
-      const m = d.data();
-      return `<div class="bubble ${m.from === user.uid ? "mine" : ""}">
-        ${safe(m.text)}
-      </div>`;
-    }).join("");
-
-    $("messages").scrollTop = $("messages").scrollHeight;
-  },e => toast(e.message));
-}
-
-$("sendMessage").onclick = async () => {
-  try {
-    const text = $("messageText").value.trim();
-
-    if (!text || !activeChat)
-      throw Error("Choose a friend and write a message.");
-
-    await addDoc(collection(
-      db,"chats",chatId(user.uid,activeChat),"messages"
-    ),{
-      from: user.uid,
-      text,
-      createdAt: serverTimestamp()
-    });
-
-    $("messageText").value = "";
-  } catch(e) {
-    toast(e.message);
-  }
-};
-
-$("messageText").onkeydown = e => {
-  if (e.key === "Enter") $("sendMessage").click();
-};
-function jump() {
-  const d = $("dino");
-
-  if (d.classList.contains("jump")) return;
-
-  d.classList.add("jump");
-  dinoScore++;
-
-  $("dinoScore").textContent = "Score: " + dinoScore;
-
-  setTimeout(() => d.classList.remove("jump"),500);
-}
-
-$("jump").onclick = jump;
-
-document.addEventListener("keydown",e => {
-  if (e.code === "Space" &&
-      $("games").classList.contains("active") &&
-      !["INPUT","TEXTAREA","BUTTON"].includes(e.target.tagName)) {
-    e.preventDefault();
-    jump();
-  }
-});
-
-function renderRoom(data) {
-  const pos = data.positions || [0,0];
-
-  $("ludoBoard").innerHTML = Array.from(
-    {length:25},(_,i) => {
-      let t = "";
-
-      pos.forEach((p,j) => {
-        if (p === i) t += j === 0 ? "🔴" : "🔵";
-      });
-
-      return `<div>${t || ([0,4,20,24].includes(i) ? "🏠" : "")}</div>`;
-    }
-  ).join("");
-
-  $("ludoStatus").textContent = data.winner
-    ? `${data.winner} wins!`
-    : `Turn: ${data.turn === 0 ? "Red" : "Blue"} | Dice: ${data.lastRoll || "-"}`;
-}
-
-function watchRoom() {
-  if (roomUnsub) roomUnsub();
-
-  roomUnsub = onSnapshot(
-    doc(db,"ludoRooms",roomId),
-    s => {
-      if (s.exists()) renderRoom(s.data());
-    },
-    e => toast(e.message)
-  );
-}
-
-$("createRoom").onclick = async () => {
-  try {
-    const code = crypto.randomUUID().slice(0,8).toUpperCase();
-
-    await setDoc(doc(db,"ludoRooms",code),{
-      host: user.uid,
-      players: [user.uid],
-      positions: [0,0],
-      turn: 0,
-      lastRoll: 0,
-      winner: "",
-      createdAt: serverTimestamp()
-    });
-
-    roomId = code;
-    $("roomCode").value = code;
-    $("roomStatus").textContent = "Room created!";
-    watchRoom();
-  } catch(e) {
-    toast(e.message);
-  }
-};
-
-$("joinRoom").onclick = async () => {
-  try {
-    const code = $("roomCode").value.trim().toUpperCase();
-    const r = doc(db,"ludoRooms",code);
-
-    await runTransaction(db,async t => {
-      const s = await t.get(r);
-
-      if (!s.exists())
-        throw Error("Room not found.");
-
-      const d = s.data();
-
-      if (d.players.includes(user.uid)) return;
-
-      if (d.players.length >= 2)
-        throw Error("Room is full.");
-
-      t.update(r,{
-        players: [...d.players,user.uid]
-      });
-    });
-
-    roomId = code;
-    watchRoom();
-    $("roomStatus").textContent = "Room joined!";
-  } catch(e) {
-    toast(e.message);
-  }
-};
-
-$("rollDice").onclick = async () => {
-  try {
-    if (!roomId)
-      throw Error("Create or join a room first.");
-
-    const r = doc(db,"ludoRooms",roomId);
-    const roll = Math.floor(Math.random()*6)+1;
-
-    await runTransaction(db,async t => {
-      const s = await t.get(r);
-
-      if (!s.exists())
-        throw Error("Room not found.");
-
-      const d = s.data();
-      const player = d.players.indexOf(user.uid);
-
-      if (d.players.length < 2)
-        throw Error("Waiting for another player.");
-
-      if (d.winner)
-        throw Error("Game finished.");
-
-      if (player !== d.turn)
-        throw Error("Wait for your turn.");
-
-      const pos = [...d.positions];
-
-      pos[player] = Math.min(24,pos[player]+roll);
-
-      t.update(r,{
-        positions: pos,
-        lastRoll: roll,
-        turn: roll === 6 ? player : 1-player,
-        winner: pos[player] === 24
-          ? (player === 0 ? "Red" : "Blue")
-          : ""
-      });
-    });
-  } catch(e) {
-    toast(e.message);
-  }
-};
-
-onAuthStateChanged(auth,async u => {
-  user = u;
-
-  if (stopFeed) stopFeed();
-  if (stopMessages) stopMessages();
-  if (roomUnsub) roomUnsub();
-
-  activeChat = null;
-  roomId = null;
-
-  if (!u) {
-    page("auth");
-
-    ["messages","feedList","reelList","peopleList",
-     "friendsList","requests"].forEach(id => {
-      if ($(id)) $(id).innerHTML = "";
-    });
-
-    $("account").innerHTML =
-      '<button id="headerLogin">Log in</button>';
-
-    $("headerLogin").onclick = googleLogin;
-    $("loginGoogle").style.display = "inline-block";
+function renderPosts() {
+  const feed = $("feed");
+  const myPosts = $("myPosts");
+  const reels = $("reelsFeed");
+  const explore = $("exploreGrid");
+
+  feed.innerHTML = "";
+  myPosts.innerHTML = "";
+  reels.innerHTML = "";
+  explore.innerHTML = "";
+
+  if (!allPosts.length) {
+    feed.innerHTML = '<div class="empty-state">No posts yet. Be the first to share!</div>';
+    reels.innerHTML = '<div class="empty-state">No videos yet. Share your first video!</div>';
+    myPosts.innerHTML = '<div class="empty-state">You have not posted anything yet.</div>';
     return;
   }
 
-  try {
-    await ensureProfile(u);
+  allPosts.forEach(post => {
+    const card = createPostCard(post);
+    feed.appendChild(card);
 
-    $("loginGoogle").style.display = "none";
-    $("account").textContent = u.displayName || "Member";
+    if (post.uid === currentUser.uid) {
+      myPosts.appendChild(createPostCard(post));
+    }
 
-    page("feed");
+    if (post.mediaUrl) {
+      const item = document.createElement("div");
+      item.className = "explore-item";
+      item.innerHTML = post.mediaType === "video"
+        ? `<video src="${escapeHTML(post.mediaUrl)}" muted playsinline></video>`
+        : `<img src="${escapeHTML(post.mediaUrl)}" alt="Post">`;
+      explore.appendChild(item);
+    }
 
-    await loadProfile();
-    listenFeed();
-    await loadPeople();
-    await loadFriends();
-  } catch(e) {
-    toast(e.message);
+    if (post.mediaType === "video" && post.mediaUrl) {
+      reels.appendChild(createReel(post));
+    }
+  });
+
+  if (!myPosts.children.length) {
+    myPosts.innerHTML = '<div class="empty-state">You have not posted anything yet.</div>';
   }
-});
+
+  if (!reels.children.length) {
+    reels.innerHTML = '<div class="empty-state">No videos yet. Share your first video!</div>';
+  }
+}
+
+function createPostCard(post) {
+  const card = document.createElement("article");
+  card.className = "post-card";
+
+  const author = escapeHTML(post.author || "FUN User");
+  const caption = escapeHTML(post.text || "");
+  const media = post.mediaUrl
+    ? post.mediaType === "video"
+      ? `<video class="post-media" src="${escapeHTML(post.mediaUrl)}" controls playsinline></video>`
+      : `<img class="post-media" src="${escapeHTML(post.mediaUrl)}" alt="Post image">`
+    : "";
+
+  const date = post.createdAt?.toDate
+    ? post.createdAt.toDate().toLocaleDateString()
+    : "Just now";
+
+  card.innerHTML = `
+    <div class="post-head">
+      <div class="avatar">${author.charAt(0).toUpperCase()}</div>
+      <div>
+        <div class="post-author">${author}</div>
+        <div class="post-date">${date}</div>
+      </div>
+    </div>
+    ${caption ? `<div class="post-caption">${caption}</div>` : ""}
+    ${media}
+    <div class="post-actions">
+      <button class="action-btn like-btn" aria-label="Like">♡</button>
+      <button class="action-btn comment-focus" aria-label="Comment">▢</button>
+      <button class="action-btn share-btn" aria-label="Share">↗</button>
+    </div>
+    <div class="like-count">Loading likes...</div>
+    <div class="comment-area">
+      <div class="comment-toggle">View comments</div>
+      <div class="comments"></div>
+      <form class="comment-form">
+        <input placeholder="Write a comment..." maxlength="500">
+        <button type="submit">Send</button>
+      </form>
+    </div>
+  `;
+
+  const likeButton = card.querySelector(".like-btn");
+  const likeCount = card.querySelector(".like-count");
+  const commentsBox = card.querySelector(".comments");
+  const commentInput = card.querySelector(".comment-form input");
+
+  const likesRef = collection(db, "posts", post.id, "likes");
+
+  onSnapshot(likesRef, snapshot => {
+    const liked = snapshot.docs.some(item => item.id === currentUser.uid);
+    likeButton.classList.toggle("liked", liked);
+    likeButton.textContent = liked ? "♥" : "♡";
+    likeCount.textContent = `${snapshot.size} ${snapshot.size === 1 ? "like" : "likes"}`;
+  });
+
+  likeButton.addEventListener("click", async () => {
+    const likeRef = doc(db, "posts", post.id, "likes", currentUser.uid);
+    const existing = await getDoc(likeRef);
+
+    if (existing.exists()) {
+      await deleteDoc(likeRef);
+    } else {
+      await setDoc(likeRef, {
+        uid: currentUser.uid,
+        createdAt: serverTimestamp()
+      });
+    }
+  });
+
+  const commentsRef = collection(db, "posts", post.id, "comments");
+  const commentsQuery = query(commentsRef, orderBy("createdAt", "asc"));
+
+  const listener = onSnapshot(commentsQuery, snapshot => {
+    commentsBox.innerHTML = "";
+
+    snapshot.forEach(item => {
+      const comment = item.data();
+      const row = document.createElement("div");
+      row.className = "comment";
+      row.innerHTML = `<strong>${escapeHTML(comment.author || "User")}</strong>${escapeHTML(comment.text || "")}`;
+      commentsBox.appendChild(row);
+    });
+
+    card.querySelector(".comment-toggle").textContent =
+      snapshot.size ? `View comments (${snapshot.size})` : "No comments yet";
+  });
+
+  commentListeners[post.id] = listener;
+
+  card.querySelector(".comment-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const text = commentInput.value.trim();
+    if (!text) return;
+
+    try {
+      await addDoc(commentsRef, {
+        uid: currentUser.uid,
+        author: currentUser.displayName || "FUN User",
+        text,
+        createdAt: serverTimestamp()
+      });
+      commentInput.value = "";
+    } catch (error) {
+      toast(error.message);
+    }
+  });
+
+  card.querySelector(".comment-focus").addEventListener("click", () => {
+    commentInput.focus();
+  });
+
+  card.querySelector(".comment-toggle").addEventListener("click", () => {
+    commentsBox.hidden = !commentsBox.hidden;
+  });
+
+  card.querySelector(".share-btn").addEventListener("click", async () => {
+    const shareData = {
+      title: "FUN post",
+      text: post.text || "Check out this post on FUN!"
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(shareData.text);
+        toast("Post text copied!");
+      }
+    } catch (error) {
+      if (error.name !== "AbortError") toast("Could not share this post.");
+    }
+  });
+
+  return card;
+}
+
+function createReel(post) {
+  const reel = document.createElement("div");
+  reel.className = "reel-card";
+  reel.innerHTML = `
+    <video src="${escapeHTML(post.mediaUrl)}" controls playsinline loop></video>
+    <div class="reel-overlay">
+      <strong>${escapeHTML(post.author || "FUN User")}</strong>
+      <p>${escapeHTML(post.text || "")}</p>
+    </div>
+  `;
+  return reel;
+}
