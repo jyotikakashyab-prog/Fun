@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#100d1c"><title>FUN — Connect Beyond Borders</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="#">FUN</a><input id="search" placeholder="Search people..."><div id="account"><button id="loginGoogle">Continue with Google</button></div></header>
+<div class="shell">
+  <aside class="sidebar"><div class="profile-mini"><div class="avatar" id="miniAvatar">V</div><b id="miniName">Welcome to FUN</b><small>Connect beyond borders</small></div>
+    <nav><button class="nav active" data-page="feed">⌂ Home feed</button><button class="nav" data-page="reels">▶ Reels & videos</button><button class="nav" data-page="people">◎ Discover people</button><button class="nav" data-page="friends">♧ Friends</button><button class="nav" data-page="chat">✉ Messages</button><button class="nav" data-page="games">🎮 Games</button><button class="nav" data-page="profile">◉ My profile</button></nav>
+  </aside>
+  <main>
+    <section id="auth" class="page">
+      <div class="panel authbox"><h1>Welcome to <span class="gradient">FUN</span></h1><p class="muted">Meet people, share moments and play across borders.</p>
+        <button class="wide" id="authGoogle">Continue with Google</button><div class="or">OR USE EMAIL</div>
+        <input id="authName" placeholder="Your display name (for sign up)"><input id="authEmail" type="email" placeholder="Email address"><input id="authPassword" type="password" placeholder="Password (at least 6 characters)">
+        <div class="actions"><button id="signUp" class="wide">Create account</button><button id="signIn" class="wide secondary">Log in</button></div><p id="authMessage" class="notice"></p>
+        <small class="muted">By joining, you agree to be respectful and protect your personal information.</small>
+      </div>
+    </section>
+    <section id="feed" class="page">
+      <div class="panel"><h2>Share a moment</h2><textarea id="postText" placeholder="What's happening?"></textarea><div class="actions"><label class="filelabel">＋ Photo/video<input id="postFile" type="file" accept="image/*,video/*"></label><button id="publish">Publish</button></div><small class="muted">Upload only content you own or have permission to share.</small></div>
+      <div id="feedList"></div>
+    </section>
+    <section id="reels" class="page"><h2>Videos & Reels</h2><p class="muted">Videos you upload appear here. You can also share a YouTube URL.</p><div class="panel"><input id="videoUrl" placeholder="Paste a YouTube URL (optional)"><button id="addVideoUrl">Share link</button></div><div id="reelList"></div></section>
+    <section id="people" class="page"><h2>Discover people 🌍</h2><input id="peopleSearch" placeholder="Find members by name or country"><div id="peopleList"></div></section>
+    <section id="friends" class="page"><h2>Friends & requests</h2><h3>Incoming requests</h3><div id="requests"></div><h3>Your friends</h3><div id="friendsList"></div></section>
+    <section id="chat" class="page"><h2>Messages</h2><div class="panel"><label for="chatFriend">Choose a friend</label><select id="chatFriend"><option value="">Select a friend</option></select><div id="messages" class="messages"></div><div class="actions"><input id="messageText" placeholder="Write a message..."><button id="sendMessage">Send</button></div></div></section>
+    <section id="games" class="page"><h2>Game zone 🎮</h2><div class="panel"><h3>Quick Dino Jump</h3><p class="muted">A simple solo mini-game.</p><div class="gamearea"><div id="dino">🦖</div><div class="track"></div><p id="dinoScore">Score: 0</p><button id="jump">JUMP / SPACE</button></div></div>
+      <div class="panel"><h3>Multiplayer Ludo room (basic)</h3><p class="muted">Create a room and share its code with a friend. Both players must be logged in. This is a basic two-player race prototype, not full classic Ludo rules.</p><div class="actions"><button id="createRoom">Create room</button><input id="roomCode" placeholder="Room code"><button id="joinRoom" class="secondary">Join room</button></div><p id="roomStatus" class="notice"></p><div class="gamearea"><div id="ludoBoard" class="ludo"></div><button id="rollDice">Roll dice</button><p id="ludoStatus" class="notice">Join or create a room to play.</p></div></div>
+    </section>
+    <section id="profile" class="page"><div class="panel profilebox"><div class="avatar big" id="profileAvatar">V</div><h2 id="profileName">Your profile</h2><p id="profileEmail" class="muted"></p><textarea id="bio" placeholder="Write a short bio"></textarea><input id="country" placeholder="Country (optional)"><button id="saveProfile">Save profile</button><button id="logout" class="secondary">Log out</button></div></section>
+  </main>
+  <aside class="rightbar"><div class="panel"><h3>Community reminder</h3><p class="muted">Never share passwords, financial details, or your home address with strangers. Block/report tools should be added before a public launch.</p></div><div class="panel"><h3>FUN</h3><p class="muted">A community platform for friends, videos and games.</p></div></aside>
+</div>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body></html>
