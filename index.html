@@ -1,40 +1,125 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#100d1c"><title>FUN — Connect Beyond Borders</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FUN — Social</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
-<header class="topbar"><a class="brand" href="#">FUN</a><input id="search" placeholder="Search people..."><div id="account"><button id="loginGoogle">Continue with Google</button></div></header>
-<div class="shell">
-  <aside class="sidebar"><div class="profile-mini"><div class="avatar" id="miniAvatar">V</div><b id="miniName">Welcome to FUN</b><small>Connect beyond borders</small></div>
-    <nav><button class="nav active" data-page="feed">⌂ Home feed</button><button class="nav" data-page="reels">▶ Reels & videos</button><button class="nav" data-page="people">◎ Discover people</button><button class="nav" data-page="friends">♧ Friends</button><button class="nav" data-page="chat">✉ Messages</button><button class="nav" data-page="games">🎮 Games</button><button class="nav" data-page="profile">◉ My profile</button></nav>
-  </aside>
+
+  <header class="topbar">
+    <div class="logo">FUN<span>.</span></div>
+    <div class="top-actions">
+      <button id="openCreate" class="top-icon" title="Create">＋</button>
+      <button id="openMessages" class="top-icon" title="Messages">✉</button>
+    </div>
+  </header>
+
   <main>
-    <section id="auth" class="page">
-      <div class="panel authbox"><h1>Welcome to <span class="gradient">FUN</span></h1><p class="muted">Meet people, share moments and play across borders.</p>
-        <button class="wide" id="authGoogle">Continue with Google</button><div class="or">OR USE EMAIL</div>
-        <input id="authName" placeholder="Your display name (for sign up)"><input id="authEmail" type="email" placeholder="Email address"><input id="authPassword" type="password" placeholder="Password (at least 6 characters)">
-        <div class="actions"><button id="signUp" class="wide">Create account</button><button id="signIn" class="wide secondary">Log in</button></div><p id="authMessage" class="notice"></p>
-        <small class="muted">By joining, you agree to be respectful and protect your personal information.</small>
+    <section id="authScreen" class="auth-screen">
+      <div class="auth-card">
+        <h1>Welcome to <span>FUN.</span></h1>
+        <p>Share moments. Meet people. Have fun.</p>
+        <input id="authName" placeholder="Your name (for sign up)">
+        <input id="authEmail" type="email" placeholder="Email">
+        <input id="authPassword" type="password" placeholder="Password">
+        <button id="signupBtn" class="primary-btn">Create account</button>
+        <button id="loginBtn" class="secondary-btn">Log in</button>
+        <button id="googleBtn" class="google-btn">Continue with Google</button>
+        <p id="authMessage" class="message"></p>
       </div>
     </section>
-    <section id="feed" class="page">
-      <div class="panel"><h2>Share a moment</h2><textarea id="postText" placeholder="What's happening?"></textarea><div class="actions"><label class="filelabel">＋ Photo/video<input id="postFile" type="file" accept="image/*,video/*"></label><button id="publish">Publish</button></div><small class="muted">Upload only content you own or have permission to share.</small></div>
-      <div id="feedList"></div>
+
+    <section id="appScreen" hidden>
+      <section id="homePage" class="page">
+        <div class="stories-heading">
+          <h2>Stories</h2>
+          <span>Share your day</span>
+        </div>
+        <div class="stories">
+          <div class="story your-story">
+            <div class="story-ring"><span>＋</span></div>
+            <small>Your story</small>
+          </div>
+          <div class="story">
+            <div class="story-ring"><span>🌍</span></div>
+            <small>Explore</small>
+          </div>
+          <div class="story">
+            <div class="story-ring"><span>✨</span></div>
+            <small>Moments</small>
+          </div>
+          <div class="story">
+            <div class="story-ring"><span>🎧</span></div>
+            <small>Music</small>
+          </div>
+        </div>
+
+        <div class="feed-heading">
+          <h2>For you</h2>
+          <span>Latest posts</span>
+        </div>
+        <div id="feed" class="feed">
+          <div class="empty-state">Your feed is waiting for its first post. Be the first!</div>
+        </div>
+      </section>
+
+      <section id="reelsPage" class="page" hidden>
+        <div class="page-title"><h2>Reels</h2><span>Discover videos</span></div>
+        <div id="reelsFeed" class="reels-feed">
+          <div class="empty-state">No videos yet. Share your first video!</div>
+        </div>
+      </section>
+
+      <section id="explorePage" class="page" hidden>
+        <div class="page-title"><h2>Explore</h2><span>Find something new</span></div>
+        <div class="explore-grid" id="exploreGrid"></div>
+      </section>
+
+      <section id="profilePage" class="page" hidden>
+        <div class="profile-header">
+          <div class="profile-avatar" id="profileAvatar">F</div>
+          <h2 id="profileName">Your profile</h2>
+          <p id="profileEmail"></p>
+          <button id="logoutBtn" class="secondary-btn small-btn">Log out</button>
+        </div>
+        <h3 class="section-label">Your posts</h3>
+        <div id="myPosts" class="feed"></div>
+      </section>
+
+      <section id="createPage" class="page" hidden>
+        <div class="page-title"><h2>Create post</h2><span>Share something with the world</span></div>
+        <div class="create-card">
+          <textarea id="postText" placeholder="What's happening?"></textarea>
+          <label class="upload-label">
+            <span>＋ Add photo or video</span>
+            <input type="file" id="postFile" accept="image/*,video/*">
+          </label>
+          <div id="filePreview" class="file-preview"></div>
+          <button id="publishBtn" class="primary-btn">Share post</button>
+          <p id="postMessage" class="message"></p>
+        </div>
+      </section>
+
+      <section id="messagesPage" class="page" hidden>
+        <div class="page-title"><h2>Messages</h2><span>Coming soon</span></div>
+        <div class="empty-state">Your conversations will appear here.</div>
+      </section>
     </section>
-    <section id="reels" class="page"><h2>Videos & Reels</h2><p class="muted">Videos you upload appear here. You can also share a YouTube URL.</p><div class="panel"><input id="videoUrl" placeholder="Paste a YouTube URL (optional)"><button id="addVideoUrl">Share link</button></div><div id="reelList"></div></section>
-    <section id="people" class="page"><h2>Discover people 🌍</h2><input id="peopleSearch" placeholder="Find members by name or country"><div id="peopleList"></div></section>
-    <section id="friends" class="page"><h2>Friends & requests</h2><h3>Incoming requests</h3><div id="requests"></div><h3>Your friends</h3><div id="friendsList"></div></section>
-    <section id="chat" class="page"><h2>Messages</h2><div class="panel"><label for="chatFriend">Choose a friend</label><select id="chatFriend"><option value="">Select a friend</option></select><div id="messages" class="messages"></div><div class="actions"><input id="messageText" placeholder="Write a message..."><button id="sendMessage">Send</button></div></div></section>
-    <section id="games" class="page"><h2>Game zone 🎮</h2><div class="panel"><h3>Quick Dino Jump</h3><p class="muted">A simple solo mini-game.</p><div class="gamearea"><div id="dino">🦖</div><div class="track"></div><p id="dinoScore">Score: 0</p><button id="jump">JUMP / SPACE</button></div></div>
-      <div class="panel"><h3>Multiplayer Ludo room (basic)</h3><p class="muted">Create a room and share its code with a friend. Both players must be logged in. This is a basic two-player race prototype, not full classic Ludo rules.</p><div class="actions"><button id="createRoom">Create room</button><input id="roomCode" placeholder="Room code"><button id="joinRoom" class="secondary">Join room</button></div><p id="roomStatus" class="notice"></p><div class="gamearea"><div id="ludoBoard" class="ludo"></div><button id="rollDice">Roll dice</button><p id="ludoStatus" class="notice">Join or create a room to play.</p></div></div>
-    </section>
-    <section id="profile" class="page"><div class="panel profilebox"><div class="avatar big" id="profileAvatar">V</div><h2 id="profileName">Your profile</h2><p id="profileEmail" class="muted"></p><textarea id="bio" placeholder="Write a short bio"></textarea><input id="country" placeholder="Country (optional)"><button id="saveProfile">Save profile</button><button id="logout" class="secondary">Log out</button></div></section>
   </main>
-  <aside class="rightbar"><div class="panel"><h3>Community reminder</h3><p class="muted">Never share passwords, financial details, or your home address with strangers. Block/report tools should be added before a public launch.</p></div><div class="panel"><h3>FUN</h3><p class="muted">A community platform for friends, videos and games.</p></div></aside>
-</div>
-<div id="toast" role="status"></div>
-<script type="module" src="app.js"></script>
-</body></html>
+
+  <nav id="bottomNav" class="bottom-nav" hidden>
+    <button class="nav-btn active" data-page="homePage"><span>⌂</span><small>Home</small></button>
+    <button class="nav-btn" data-page="reelsPage"><span>▷</span><small>Reels</small></button>
+    <button class="nav-btn create-nav" data-page="createPage"><span>＋</span><small>Create</small></button>
+    <button class="nav-btn" data-page="explorePage"><span>⌕</span><small>Explore</small></button>
+    <button class="nav-btn" data-page="profilePage"><span>◎</span><small>Profile</small></button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
