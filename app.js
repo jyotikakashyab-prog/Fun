@@ -729,9 +729,25 @@ async function openOtherProfile(user) {
   } catch (error) {
     toast(error.message);
   }
-}
+$("backToInbox")?.addEventListener("click", (event) => {
+  event.preventDefault();
 
-$("backToExplore")?.addEventListener("click", () => setPage("explorePage"));
+  const chatWindow = $("chatWindow");
+  const inboxScreen = $("inboxScreen");
+
+  if (chatWindow) chatWindow.hidden = true;
+  if (inboxScreen) inboxScreen.hidden = false;
+
+  if (chatMessagesUnsub) {
+    chatMessagesUnsub();
+    chatMessagesUnsub = null;
+  }
+
+  currentChatId = null;
+  currentChatUser = null;
+
+  loadChats();
+});
 
 async function toggleFollow(user) {
   const followRef = doc(
