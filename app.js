@@ -152,20 +152,29 @@ async function uploadImage(file) {
 }
 
 // AUTHENTICATION
+
 $("signupBtn")?.addEventListener("click", async () => {
   const name = $("authName").value.trim();
   const email = $("authEmail").value.trim();
   const password = $("authPassword").value;
+
   if (!name || !email || !password) {
     return message("authMessage", "Fill in all fields.");
   }
+
   try {
     message("authMessage", "Creating your account...");
     pendingName = name;
+
     const { user } = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(user, { displayName: name });
-    await setDoc(doc(db, "users", user.uid),
-      { uid: user.uid, name, displayName: name }, { merge: true });
+
+    await setDoc(doc(db, "users", user.uid), {
+      uid: user.uid,
+      name,
+      displayName: name
+    }, { merge: true });
+
     toast("Welcome to FUN!");
   } catch (error) {
     pendingName = "";
@@ -173,9 +182,24 @@ $("signupBtn")?.addEventListener("click", async () => {
   }
 });
 
+// GOOGLE SIGN-IN (REDIRECT ONLY)
 $("googleBtn")?.addEventListener("click", async () => {
   try {
-    $("resetPasswordBtn")?.addEventListener("click", async () => {
+    const provider = new GoogleAuthProvider();
+
+    provider.setCustomParameters({
+      prompt: "select_account"
+    });
+
+    await signInWithRedirect(auth, provider);
+  } catch (error) {
+    console.error("Google sign-in error:", error);
+    message("authMessage", friendlyError(error));
+  }
+});
+
+// PASSWORD RESET
+$("resetPasswordBtn")?.addEventListener("click", async () => {
   const email = currentUser?.email;
 
   if (!email) {
@@ -191,30 +215,13 @@ $("googleBtn")?.addEventListener("click", async () => {
     message("resetPasswordMessage", friendlyError(error));
   }
 });
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({
-      prompt: "select_account"
-    });
 
-    await signInWithRedirect(auth, provider);
-  } catch (error) {
-    console.error("Google sign-in error:", error);
-    message("authMessage", friendlyError(error));
-  }
-});
-
+// LOGIN WITH ENTER KEY
 $("authPassword")?.addEventListener("keydown", event => {
   if (event.key === "Enter") $("loginBtn").click();
 });
 
-$("googleBtn")?.addEventListener("click", async () => {
-  try {
-    await signInWithPopup(auth, new GoogleAuthProvider());
-  } catch (error) {
-    message("authMessage", friendlyError(error));
-  }
-});
-
+// LOGOUT
 $("logoutBtn")?.addEventListener("click", async () => {
   try {
     stopListeners();
