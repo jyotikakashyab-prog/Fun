@@ -46,7 +46,7 @@ const $ = id => document.getElementById(id);
 
 // Keep your existing ImgBB key here.
 // IMPORTANT: Rotate the key if it has been exposed publicly.
-const IMGBB_API_KEY = "YOUR_IMGBB_API_KEY";
+const IMGBB_API_KEY = "184868ea6dacd1afbc4d5ef441068b71";
 
 let currentUser = null;
 let pendingName = "";
