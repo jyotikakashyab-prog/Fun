@@ -706,98 +706,6 @@ async function openOtherProfile(user) {
     $("otherFollowingCount").textContent = following.size;
 
     $("otherPosts").innerHTML = "";
-    userPosts.docs.forEach(d => {
-      const post = d.data();
-      const item = document.createElement("div");
-      item.className = "post-card";
-      item.innerHTML = `
-        ${post.mediaUrl ? `<img src="${escapeHTML(post.mediaUrl)}" alt="">` : ""}
-        <div class="post-content">${escapeHTML(post.text || "")}</div>
-      `;
-      $("otherPosts").appendChild(item);
-    });
-
-    const followRef = doc(
-      db, "follows", `${currentUser.uid}_${user.uid}`
-    );
-    const isFollowing = (await getDoc(followRef)).exists();
-
-    $("followBtn").textContent = isFollowing ? "Following" : "Follow";
-
-    $("followBtn").onclick = () => toggleFollow(user);
-    $("messageUserBtn").onclick = () => openChat(user);
-  } catch (error) {
-    toast(error.message);
-  }
-$("backToInbox")?.addEventListener("click", (event) => {
-  event.preventDefault();
-
-  const chatWindow = $("chatWindow");
-  const inboxScreen = $("inboxScreen");
-
-  if (chatWindow) chatWindow.hidden = true;
-  if (inboxScreen) inboxScreen.hidden = false;
-
-  if (chatMessagesUnsub) {
-    chatMessagesUnsub();
-    chatMessagesUnsub = null;
-  }
-
-  currentChatId = null;
-  currentChatUser = null;
-
-  loadChats();
-});
-
-async function toggleFollow(user) {
-  const followRef = doc(
-    db, "follows", `${currentUser.uid}_${user.uid}`
-  );
-
-  try {
-    const existing = await getDoc(followRef);
-
-    if (existing.exists()) {
-      await deleteDoc(followRef);
-      $("followBtn").textContent = "Follow";
-    } else {
-      await setDoc(followRef, {
-        followerId: currentUser.uid,
-        followingId: user.uid,
-        createdAt: serverTimestamp()
-      });
-
-      await addDoc(collection(db, "friendRequests"), {
-        from: currentUser.uid,
-        fromName: currentUser.displayName || "FUN User",
-
-      
-// OTHER PROFILE
-
-async function openOtherProfile(user) {
-  setPage("otherProfilePage");
-
-  $("otherName").textContent = user.name || "FUN User";
-  $("otherEmail").textContent = user.email || "";
-  $("otherBio").textContent = user.bio || "";
-
-  const avatar = $("otherAvatar");
-  avatar.innerHTML = avatarHTML(user, "large").replace(
-    /^<div class="avatar[^>]*>|<\/div>$/g, ""
-  );
-
-  try {
-    const [userPosts, followers, following] = await Promise.all([
-      getDocs(query(collection(db, "posts"), where("uid", "==", user.uid))),
-      getDocs(query(collection(db, "follows"), where("followingId", "==", user.uid))),
-      getDocs(query(collection(db, "follows"), where("followerId", "==", user.uid)))
-    ]);
-
-    $("otherPostCount").textContent = userPosts.size;
-    $("otherFollowerCount").textContent = followers.size;
-    $("otherFollowingCount").textContent = following.size;
-
-    $("otherPosts").innerHTML = "";
 
     userPosts.docs.forEach(d => {
       const post = d.data();
@@ -828,9 +736,53 @@ async function openOtherProfile(user) {
   }
 }
 
+
+// FOLLOW / UNFOLLOW
+
+async function toggleFollow(user) {
+  if (!currentUser || !user?.uid) return;
+
+  const followRef = doc(
+    db, "follows", `${currentUser.uid}_${user.uid}`
+  );
+
+  try {
+    const existing = await getDoc(followRef);
+
+    if (existing.exists()) {
+      await deleteDoc(followRef);
+      $("followBtn").textContent = "Follow";
+      toast("Unfollowed.");
+    } else {
+      await setDoc(followRef, {
+        followerId: currentUser.uid,
+        followingId: user.uid,
+        createdAt: serverTimestamp()
+      });
+
+      await addDoc(collection(db, "friendRequests"), {
+        from: currentUser.uid,
+        fromName: currentUser.displayName || "FUN User",
+        to: user.uid,
+        status: "pending",
+        createdAt: serverTimestamp()
+      });
+
+      $("followBtn").textContent = "Following";
+      toast("Follow request sent!");
+    }
+
+    updateMyStats();
+
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+
 // BACK TO INBOX BUTTON
 
-$("backToInbox")?.addEventListener("click", (event) => {
+$("backToInbox")?.addEventListener("click", event => {
   event.preventDefault();
 
   const chatWindow = $("chatWindow");
@@ -849,8 +801,6 @@ $("backToInbox")?.addEventListener("click", (event) => {
 
   loadChats();
 });
-  
-
 // FOLLOW REQUESTS
 
 async function loadRequests() {
