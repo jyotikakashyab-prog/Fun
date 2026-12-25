@@ -540,6 +540,10 @@ $("sendSnapBtn")?.addEventListener("click", async () => {
   const text = $("snapText").value.trim();
   const mediaUrl = $("snapPreview").dataset.mediaUrl || "";
 
+  if (!currentUser) {
+    return showMessage("snapMessage", "Please sign in before sending a Snap.");
+  }
+
   if (!to) return showMessage("snapMessage", "Choose a friend first.");
 
   if (!text && !mediaUrl) {
@@ -551,8 +555,13 @@ $("sendSnapBtn")?.addEventListener("click", async () => {
   showMessage("snapMessage", "Sending Snap...");
 
   try {
-    const recipient = await getDoc(doc(db, "users", to));
-    const recipientData = recipient.exists() ? recipient.data() : {};
+    let recipientData = {};
+    try {
+      const recipient = await getDoc(doc(db, "users", to));
+      if (recipient.exists()) recipientData = recipient.data();
+    } catch (recipientError) {
+      console.warn("Could not load Snap recipient details:", recipientError);
+    }
 
     await addDoc(collection(db, "snaps"), {
       from: currentUser.uid,
