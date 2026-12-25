@@ -1043,8 +1043,8 @@ async function openChat(user, existingChatId = null) {
       `;
     }
 
+    $("inboxScreen").hidden = true;
     $("chatWindow").hidden = false;
-    setPage("messagesPage");
 
     const search = $("newChatSearch");
     if (search) search.value = "";
@@ -1054,7 +1054,6 @@ async function openChat(user, existingChatId = null) {
     }
 
     loadChatMessages();
-    loadChats();
 
   } catch (error) {
     toast("Could not open chat: " + error.message);
