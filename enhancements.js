@@ -589,9 +589,10 @@ $("sendSnapBtn")?.addEventListener("click", async () => {
     console.error("Snap send failed:", error);
     const code = error?.code ? `${error.code}: ` : "";
     showMessage(
-      "snapMessage",
-      `${code}${error?.message || "Could not send the Snap."}`
-    );
+  "snapMessage",
+  `${code}${error?.message || "Could not send the Snap."}`
+);
+console.error("FULL SNAP ERROR:", error);
   } finally {
     button.disabled = false;
   }
