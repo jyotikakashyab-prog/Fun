@@ -31,7 +31,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "YOUR_FIREBASE_API_KEY",
+  apiKey: "AIzaSyALGaQ-Q3whTl3J69CvlkPWrM4Eg_nfcYY",
   authDomain: "fun-social-8a28f.firebaseapp.com",
   projectId: "fun-social-8a28f",
   storageBucket: "fun-social-8a28f.firebasestorage.app",
