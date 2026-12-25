@@ -1273,4 +1273,3 @@ async function loadReels() {
 $("reelsPage")?.addEventListener("click", () => loadReels());
 
 console.log("FUN app initialized ✨");
-alert("FUN JavaScript is working!");
