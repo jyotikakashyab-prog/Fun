@@ -20,8 +20,9 @@ style.textContent = `
 `;
 document.head.append(style);
 
-let me = null, stops = [], requests = [];
+let me = null, stops = [], requests = [], drawing = 0;
 const chats = new Map();
+const reactions = new Map();
 
 function el(tag, text = "", className = "") {
   const node = document.createElement(tag);
@@ -46,6 +47,8 @@ function row(user, text) {
   item.append(avatar, el("span", text));
   return item;
 }
+
+const time = x => x?.createdAt?.toMillis() || 0;
 
 // FOLLOWERS AND FOLLOWING LISTS
 const modal = el("div", "", "modal");
@@ -78,21 +81,24 @@ document.querySelectorAll(".profile-stats").forEach(stats => {
 // NOTIFICATIONS
 const activity = el("div");
 $("notificationsPage").append(activity);
-const seen = () => Number(localStorage.getItem("funSeen:" + me.uid) || 0);
-let drawing = 0;
+const seenKey = () => "funSeen:" + me.uid;
 
 async function draw() {
+  if (!me) return;
   const turn = ++drawing;
+  const myId = me.uid;
+  const seen = Number(localStorage.getItem(seenKey()) || 0);
   const items = [];
   let unread = 0;
 
+  // follow requests
   for (const r of requests) {
     const user = await person(r.from);
     const item = row(user, `${user.name || r.fromName} wants to follow you`);
     const answer = async status => {
       if (status === "accepted") {
-        await setDoc(doc(db, "follows", `${r.from}_${me.uid}`), {
-          followerId: r.from, followingId: me.uid, createdAt: serverTimestamp()
+        await setDoc(doc(db, "follows", `${r.from}_${myId}`), {
+          followerId: r.from, followingId: myId, createdAt: serverTimestamp()
         });
       }
       await updateDoc(doc(db, "friendRequests", r.id), { status });
@@ -106,13 +112,27 @@ async function draw() {
     unread++;
   }
 
+  // messages
   for (const { last } of chats.values()) {
-    if (!last || last.uid === me.uid) continue;
+    if (!last || last.uid === myId) continue;
     const item = row({ name: last.senderName, photoURL: last.senderPhoto },
       `${last.senderName}: ${last.text}`);
     item.onclick = () => $("openMessages").click();
     items.push(item);
-    if ((last.createdAt?.toMillis() || 0) > seen()) unread++;
+    if (time(last) > seen) unread++;
+  }
+
+  // likes and comments
+  const recent = [...reactions.values()].flat()
+    .filter(r => r.uid !== myId)
+    .sort((a, b) => time(b) - time(a))
+    .slice(0, 20);
+  for (const r of recent) {
+    const user = await person(r.uid);
+    const name = user.name || "Someone";
+    items.push(row(user, r.kind === "likes"
+      ? `${name} liked your post` : `${name} commented: ${r.text}`));
+    if (time(r) > seen) unread++;
   }
 
   if (turn !== drawing) return;
@@ -124,16 +144,19 @@ async function draw() {
 }
 
 $("openNotifications").addEventListener("click", () => {
-  localStorage.setItem("funSeen:" + me.uid, Date.now());
+  if (!me) return;
+  localStorage.setItem(seenKey(), Date.now());
   draw();
 });
 
 onAuthStateChanged(auth, user => {
   me = user;
+  drawing++;
   stops.forEach(stop => stop());
   stops = [];
   requests = [];
   chats.clear();
+  reactions.clear();
   modal.hidden = true;
   if (!user) return;
 
@@ -155,6 +178,20 @@ onAuthStateChanged(auth, user => {
         query(collection(db, "chats", chat.id, "messages"),
           orderBy("createdAt", "desc"), limit(1)),
         m => { entry.last = m.docs[0]?.data(); draw(); }));
+    })));
+
+  stops.push(onSnapshot(
+    query(collection(db, "posts"), where("uid", "==", user.uid)),
+    snap => snap.docs.forEach(post => {
+      for (const kind of ["likes", "comments"]) {
+        const key = post.id + kind;
+        if (reactions.has(key)) continue;
+        reactions.set(key, []);
+        stops.push(onSnapshot(collection(db, "posts", post.id, kind), s => {
+          reactions.set(key, s.docs.map(d => ({ ...d.data(), kind })));
+          draw();
+        }));
+      }
     })));
 
   draw();
