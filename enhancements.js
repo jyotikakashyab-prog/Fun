@@ -44,7 +44,7 @@ const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 
 // Use the SAME ImgBB key as app.js.
-const IMGBB_API_KEY = "PASTE_YOUR_IMGBB_KEY_HERE";
+const IMGBB_API_KEY = "f09ae9bd754027fabf645c21f8b2c199";
 
 // Spotify application settings
 const SPOTIFY_CLIENT_ID = "de8f0663b3cf41eab165294cebef49c9";
