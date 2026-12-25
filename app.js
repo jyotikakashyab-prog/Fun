@@ -5,7 +5,11 @@ import {
   getAuth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  GoogleAuthProvider,
+  signInWithPopup,
   sendPasswordResetEmail,
+  verifyPasswordResetCode,
+  confirmPasswordReset,
   onAuthStateChanged,
   signOut,
   updateProfile
@@ -43,6 +47,10 @@ const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
+const uploadStoredVideo = async (file, uid, purpose) => {
+  const { uploadVideo } = await import("./videoStorage.js");
+  return uploadVideo(app, file, uid, purpose);
+};
 
 // Keep your existing ImgBB key here.
 // IMPORTANT: Rotate the key if it has been exposed publicly.
@@ -97,7 +105,8 @@ function avatarHTML(user, size = "") {
   }</div>`;
 }
 
-const dateValue = value => value?.toMillis?.() || 0;
+const dateValue = value =>
+  value?.toMillis?.() || (value instanceof Date ? value.getTime() : 0);
 
 function friendlyError(error) {
   return {
@@ -108,9 +117,72 @@ function friendlyError(error) {
     "auth/too-many-requests": "Too many tries. Wait a little.",
     "auth/network-request-failed": "Check your internet connection.",
     "auth/user-not-found": "No account was found with that email.",
+    "auth/operation-not-allowed": "This sign-in method is disabled. Enable it in Firebase Authentication settings.",
+    "auth/popup-closed-by-user": "Google sign-in was canceled.",
+    "auth/popup-blocked": "Allow pop-ups for this site to sign in with Google.",
+    "auth/expired-action-code": "This password reset link has expired. Request a new reset email.",
+    "auth/invalid-action-code": "This password reset link is invalid or has already been used. Request a new reset email.",
     "auth/requires-recent-login": "Please log in again before doing this."
   }[error.code] || error.message || "Something went wrong.";
 }
+
+const passwordResetParams = new URLSearchParams(window.location.search);
+const isPasswordResetLink =
+  passwordResetParams.get("mode") === "resetPassword";
+const passwordResetCode = passwordResetParams.get("oobCode") || "";
+
+async function handlePasswordResetLink() {
+  if (!isPasswordResetLink) return;
+
+  $("authScreen").hidden = true;
+  $("appScreen").hidden = true;
+  $("bottomNav").hidden = true;
+  document.querySelector(".topbar").hidden = true;
+  $("passwordResetScreen").hidden = false;
+
+  if (!passwordResetCode) {
+    message("passwordResetMessage", "This password reset link is invalid.");
+    return;
+  }
+
+  try {
+    const email = await verifyPasswordResetCode(auth, passwordResetCode);
+    message("passwordResetMessage", `Choose a new password for ${email}.`);
+    $("passwordResetForm").hidden = false;
+  } catch (error) {
+    console.error("Password reset link error:", error);
+    message("passwordResetMessage", friendlyError(error));
+  }
+}
+
+handlePasswordResetLink();
+
+$("passwordResetForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const password = $("passwordResetPassword").value;
+  const confirmation = $("passwordResetConfirm").value;
+
+  if (password !== confirmation) {
+    message("passwordResetMessage", "The passwords do not match.");
+    return;
+  }
+
+  const button = $("passwordResetSubmit");
+  button.disabled = true;
+
+  try {
+    await confirmPasswordReset(auth, passwordResetCode, password);
+    $("passwordResetForm").hidden = true;
+    $("passwordResetReturn").hidden = false;
+    message("passwordResetMessage", "Your password has been changed.");
+  } catch (error) {
+    console.error("Password reset failed:", error);
+    message("passwordResetMessage", friendlyError(error));
+  } finally {
+    button.disabled = false;
+  }
+});
 
 // NAVIGATION
 function setPage(pageId) {
@@ -278,6 +350,26 @@ $("loginBtn")?.addEventListener("click", async () => {
   }
 });
 
+// GOOGLE LOGIN
+$("googleBtn")?.addEventListener("click", async () => {
+  const button = $("googleBtn");
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+
+  button.disabled = true;
+  message("authMessage", "Signing in with Google...");
+
+  try {
+    await signInWithPopup(auth, provider);
+    message("authMessage", "");
+  } catch (error) {
+    console.error("Google sign-in error:", error);
+    message("authMessage", friendlyError(error));
+  } finally {
+    button.disabled = false;
+  }
+});
+
 // PASSWORD RESET
 $("resetPasswordBtn")?.addEventListener("click", async () => {
   const email = currentUser?.email;
@@ -353,6 +445,8 @@ const getUser = uid =>
 // AUTH STATE
 onAuthStateChanged(auth, async user => {
   currentUser = user;
+
+  if (isPasswordResetLink) return;
 
   stopListeners();
 
@@ -710,6 +804,12 @@ function showStory(list, index) {
 
   if (!story) return closeStory();
 
+  const storyMedia = story.mediaType?.startsWith("video/")
+    ? `<video src="${escapeHTML(story.mediaUrl)}" controls playsinline muted autoplay
+        style="width:100%;max-height:70vh;object-fit:contain;margin:10px 0"></video>`
+    : `<img src="${escapeHTML(story.mediaUrl)}" alt="Story"
+        style="width:100%;max-height:70vh;object-fit:contain;margin:10px 0">`;
+
   viewer.innerHTML = `
     <div class="modal-content" style="text-align:center">
       <strong>${escapeHTML(getUser(story.uid).name)}</strong>
@@ -717,11 +817,7 @@ function showStory(list, index) {
         ${timeAgo(story.createdAt)} · ${index + 1}/${list.length}
       </small>
 
-      <img
-        src="${escapeHTML(story.mediaUrl)}"
-        alt="Story"
-        style="width:100%;max-height:70vh;object-fit:contain;margin:10px 0"
-      >
+      ${storyMedia}
 
       <button class="secondary-btn close">Close</button>
 
@@ -733,8 +829,19 @@ function showStory(list, index) {
 
   viewer.hidden = false;
 
-  viewer.querySelector("img").onclick = () =>
-    showStory(list, index + 1);
+  const media = viewer.querySelector("img, video");
+
+  media.onclick = () => showStory(list, index + 1);
+  if (media instanceof HTMLVideoElement) {
+    media.onended = () => showStory(list, index + 1);
+    media.onloadedmetadata = () => {
+      clearTimeout(storyTimer);
+      storyTimer = setTimeout(
+        () => showStory(list, index + 1),
+        Math.min(15_000, Math.max(5_000, media.duration * 1000))
+      );
+    };
+  }
 
   viewer.querySelector(".close").onclick = closeStory;
 
@@ -743,10 +850,17 @@ function showStory(list, index) {
     await deleteDoc(doc(db, "stories", story.id));
   });
 
-  storyTimer = setTimeout(
-    () => showStory(list, index + 1),
-    5000
-  );
+  if (!(media instanceof HTMLVideoElement)) {
+    storyTimer = setTimeout(
+      () => showStory(list, index + 1),
+      5000
+    );
+  } else {
+    storyTimer = setTimeout(
+      () => showStory(list, index + 1),
+      15_000
+    );
+  }
 }
 
 function renderStories() {
@@ -768,11 +882,15 @@ function renderStories() {
 
   groups.forEach((items, uid) => {
     const button = document.createElement("button");
+    const latest = items.at(-1);
+    const thumbnail = latest.mediaType?.startsWith("video/")
+      ? '<span class="story-video-thumb">▶</span>'
+      : `<img src="${escapeHTML(latest.mediaUrl)}" alt="">`;
 
     button.className = "story-item";
 
     button.innerHTML = `
-      <img src="${escapeHTML(items.at(-1).mediaUrl)}" alt="">
+      ${thumbnail}
       <div>
         ${escapeHTML(uid === currentUser.uid
           ? "You"
@@ -819,12 +937,16 @@ $("storyFile")?.addEventListener("change", async event => {
   try {
     toast("Uploading Story...");
 
-    const mediaUrl = await uploadImage(file);
+    const isVideo = file.type.startsWith("video/");
+    const mediaUrl = isVideo
+      ? await uploadStoredVideo(file, currentUser.uid, "story")
+      : await uploadImage(file);
 
     await addDoc(collection(db, "stories"), {
       uid: currentUser.uid,
       author: currentUser.displayName || "FUN User",
       mediaUrl,
+      mediaType: file.type,
       createdAt: serverTimestamp(),
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
     });
@@ -1299,37 +1421,47 @@ $("backToInbox")?.addEventListener("click", () => {
   loadChats();
 });
 
-// REELS — DIRECT VIDEO LINKS ONLY
+// REELS
 $("publishReelBtn")?.addEventListener("click", async () => {
-  if ($("reelFile").files[0]) {
+  const file = $("reelFile").files[0];
+
+  if (!file) {
     return message(
       "reelMessage",
-      "Video upload isn't connected yet. Please use a direct video URL."
+      "Choose or record a video for your Reel."
     );
   }
 
-  const url = prompt("Paste a direct video URL:");
-
-  if (!url || !/^https?:\/\//i.test(url)) {
-    return message("reelMessage", "Enter a valid video URL.");
+  if (!file.type.startsWith("video/")) {
+    return message("reelMessage", "Choose a video file.");
   }
 
+  const button = $("publishReelBtn");
+  button.disabled = true;
+
   try {
+    message("reelMessage", "Uploading Reel...");
+    const videoUrl = await uploadStoredVideo(file, currentUser.uid, "reel");
+
     await addDoc(collection(db, "reels"), {
       uid: currentUser.uid,
       author: currentUser.displayName || "FUN User",
-      videoUrl: url,
+      videoUrl,
       caption: $("reelCaption").value.trim(),
       createdAt: serverTimestamp()
     });
 
+    $("reelFile").value = "";
     $("reelCaption").value = "";
 
     message("reelMessage", "Reel shared!");
 
     loadReels();
   } catch (error) {
+    console.error("Reel upload failed:", error);
     message("reelMessage", error.message);
+  } finally {
+    button.disabled = false;
   }
 });
 

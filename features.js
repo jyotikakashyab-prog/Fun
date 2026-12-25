@@ -202,8 +202,24 @@ $("storyGalleryBtn").onclick = () => $("storyFile").click();
 $("backToExplore").onclick = () =>
   document.querySelector('[data-page="explorePage"]').click();
 
-new MutationObserver(() => {
-  const img = $("snapPreview");
-  img.hidden = !img.getAttribute("src");
-  $("snapPreviewWrap").hidden = false;
-}).observe($("snapPreview"), { attributes: true, attributeFilter: ["src"] });
+function syncSnapPreview() {
+  const image = $("snapPreview");
+  const video = $("snapVideoPreview");
+  const hasImage = Boolean(image.getAttribute("src"));
+  const hasVideo = Boolean(video.getAttribute("src"));
+
+  image.hidden = !hasImage;
+  video.hidden = !hasVideo;
+  $("snapPreviewWrap").hidden = !hasImage && !hasVideo;
+  $("snapPreviewWrap").querySelector(".snap-placeholder").hidden =
+    hasImage || hasVideo;
+}
+
+new MutationObserver(syncSnapPreview).observe($("snapPreview"), {
+  attributes: true,
+  attributeFilter: ["src"]
+});
+new MutationObserver(syncSnapPreview).observe($("snapVideoPreview"), {
+  attributes: true,
+  attributeFilter: ["src"]
+});
