@@ -181,19 +181,25 @@ $("signupBtn")?.addEventListener("click", async () => {
     message("authMessage", friendlyError(error));
   }
 });
+// EMAIL LOGIN
+$("loginBtn")?.addEventListener("click", async () => {
+  try {
+    message("authMessage", "Logging in...");
+    await signInWithEmailAndPassword(
+      auth, $("authEmail").value.trim(), $("authPassword").value);
+    message("authMessage", "");
+  } catch (error) {
+    message("authMessage", friendlyError(error));
+  }
+});
 
-// GOOGLE SIGN-IN (REDIRECT ONLY)
+// GOOGLE SIGN-IN
 $("googleBtn")?.addEventListener("click", async () => {
   try {
     const provider = new GoogleAuthProvider();
-
-    provider.setCustomParameters({
-      prompt: "select_account"
-    });
-
-    await signInWithRedirect(auth, provider);
+    provider.setCustomParameters({ prompt: "select_account" });
+    await signInWithPopup(auth, provider);
   } catch (error) {
-    console.error("Google sign-in error:", error);
     message("authMessage", friendlyError(error));
   }
 });
