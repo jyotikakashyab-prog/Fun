@@ -49,7 +49,7 @@ const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 
 // Use the same ImgBB key as app.js.
-const IMGBB_API_KEY = "f09ae9bd754027fabf645c21f8b2c199";
+const IMGBB_API_KEY = "184868ea6dacd1afbc4d5ef441068b71";
 
 let currentUser = null;
 let cameraStream = null;
