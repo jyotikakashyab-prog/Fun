@@ -1289,3 +1289,85 @@ async function loadReels() {
 $("reelsPage")?.addEventListener("click", () => loadReels());
 
 console.log("FUN app initialized ✨");
+
+  // ==============================
+// FUN THEME & FONT CUSTOMIZATION
+// ==============================
+
+const themeOptions = [
+  "pink", "purple", "blue", "mint",
+  "peach", "sage", "cream", "dark"
+];
+
+const fontOptions = [
+  "Poppins", "Quicksand", "Nunito",
+  "Playfair Display", "DM Sans",
+  "Lora", "Outfit", "Comfortaa"
+];
+
+function applyFUNAppearance(theme, font) {
+
+  if (!themeOptions.includes(theme)) theme = "pink";
+  if (!fontOptions.includes(font)) font = "Poppins";
+
+  document.documentElement.dataset.theme = theme;
+
+  document.documentElement.style.setProperty(
+    "--app-font",
+    `"${font}"`
+  );
+
+  document.querySelectorAll(".theme-select").forEach(select => {
+    select.value = theme;
+  });
+
+  document.querySelectorAll(".font-select").forEach(select => {
+    select.value = font;
+  });
+
+  localStorage.setItem("funTheme", theme);
+  localStorage.setItem("funFont", font);
+}
+
+// Load saved appearance
+const savedFUNTheme = localStorage.getItem("funTheme") || "pink";
+const savedFUNFont = localStorage.getItem("funFont") || "Poppins";
+
+applyFUNAppearance(savedFUNTheme, savedFUNFont);
+
+// Theme selection
+document.addEventListener("change", event => {
+
+  if (event.target.matches(".theme-select")) {
+    applyFUNAppearance(
+      event.target.value,
+      localStorage.getItem("funFont") || "Poppins"
+    );
+  }
+
+  if (event.target.matches(".font-select")) {
+    applyFUNAppearance(
+      localStorage.getItem("funTheme") || "pink",
+      event.target.value
+    );
+  }
+
+});
+
+// Reset appearance
+document.addEventListener("click", event => {
+
+  if (event.target.closest(".reset-appearance")) {
+    applyFUNAppearance("pink", "Poppins");
+  }
+
+});
+
+// Open Settings from Profile
+document.addEventListener("click", event => {
+
+  if (event.target.closest("[data-open-settings]")) {
+    setPage("settingsPage");
+  }
+
+});
