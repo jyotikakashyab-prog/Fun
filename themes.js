@@ -109,3 +109,29 @@ if (card) {
 
 setTheme(localStorage.getItem("funLook") || "Lavender");
 setFont(localStorage.getItem("funLookFont"));
+// Make style.css follow the chosen theme
+const fix = document.createElement("style");
+fix.textContent = `
+:root{
+  --surface:var(--card)!important;
+  --surface2:var(--card)!important;
+  --muted:var(--text)!important;
+  --border:#8884!important;
+  --pink:var(--accent)!important;
+  --purple:var(--accent)!important;
+  --app-bg:var(--bg)!important;
+  --app-card:var(--card)!important;
+  --app-text:var(--text)!important;
+  --app-muted:var(--text)!important;
+  --app-primary:var(--accent)!important;
+  --app-border:#8884!important;
+}
+.avatar,.filter-chip.active{color:var(--on)!important}
+.chat-message{background:transparent!important}
+.chat-bubble{background:var(--card)!important;color:var(--text)!important;
+  border:1px solid #8884}
+.chat-message.mine .chat-bubble{background:var(--accent)!important;
+  color:var(--on)!important}
+.toast{background:var(--accent)!important;color:var(--on)!important}
+`;
+document.head.append(fix);
