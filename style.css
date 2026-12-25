@@ -982,3 +982,177 @@ main {
   border-radius: 20px;
   padding: 12px;
 }
+
+/* =========================
+   FUN THEMES & FONTS
+========================= */
+
+:root {
+  --app-bg: #fff7fa;
+  --app-card: #ffffff;
+  --app-text: #443743;
+  --app-muted: #907d8d;
+  --app-primary: #e99ab9;
+  --app-border: #f0dce7;
+}
+
+body {
+  background: var(--app-bg);
+  color: var(--app-text);
+  font-family: var(--app-font, 'Poppins'), sans-serif;
+  transition: background .25s, color .25s;
+}
+
+.page {
+  color: var(--app-text);
+}
+
+.appearance-card {
+  background: var(--app-card);
+  color: var(--app-text);
+  border: 1px solid var(--app-border);
+  border-radius: 20px;
+  padding: 18px;
+  margin: 16px 0;
+  box-shadow: 0 4px 18px rgba(0,0,0,.04);
+}
+
+.appearance-card h3 {
+  margin-top: 0;
+}
+
+.appearance-card h4 {
+  margin: 18px 0 8px;
+}
+
+.appearance-card p {
+  color: var(--app-muted);
+}
+
+.theme-select,
+.font-select {
+  width: 100%;
+  padding: 13px;
+  border-radius: 12px;
+  border: 1px solid var(--app-border);
+  background: var(--app-bg);
+  color: var(--app-text);
+  font: inherit;
+  outline: none;
+}
+
+.reset-appearance {
+  margin-top: 20px;
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 12px;
+  background: var(--app-primary);
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* THEME COLOURS */
+
+:root[data-theme="pink"] {
+  --app-bg: #fff5f8;
+  --app-card: #ffffff;
+  --app-text: #573b49;
+  --app-muted: #a27f91;
+  --app-primary: #e99ab9;
+  --app-border: #f5d7e4;
+}
+
+:root[data-theme="purple"] {
+  --app-bg: #f7f2ff;
+  --app-card: #ffffff;
+  --app-text: #493d5c;
+  --app-muted: #9382a9;
+  --app-primary: #ad91dc;
+  --app-border: #e4d8f5;
+}
+
+:root[data-theme="blue"] {
+  --app-bg: #f1f8ff;
+  --app-card: #ffffff;
+  --app-text: #344b63;
+  --app-muted: #7d98b2;
+  --app-primary: #87bce8;
+  --app-border: #d5e9f8;
+}
+
+:root[data-theme="mint"] {
+  --app-bg: #effaf7;
+  --app-card: #ffffff;
+  --app-text: #36564e;
+  --app-muted: #789b90;
+  --app-primary: #83cbb7;
+  --app-border: #d4eee5;
+}
+
+:root[data-theme="peach"] {
+  --app-bg: #fff6ef;
+  --app-card: #ffffff;
+  --app-text: #604638;
+  --app-muted: #a58976;
+  --app-primary: #efa982;
+  --app-border: #f5dfd0;
+}
+
+:root[data-theme="sage"] {
+  --app-bg: #f4f7ef;
+  --app-card: #ffffff;
+  --app-text: #46533e;
+  --app-muted: #87937b;
+  --app-primary: #9caf83;
+  --app-border: #e0e9d6;
+}
+
+:root[data-theme="cream"] {
+  --app-bg: #fbf6e9;
+  --app-card: #fffdf7;
+  --app-text: #514735;
+  --app-muted: #988b70;
+  --app-primary: #d5b77b;
+  --app-border: #eee4cb;
+}
+
+:root[data-theme="dark"] {
+  --app-bg: #17151d;
+  --app-card: #24212d;
+  --app-text: #f5effa;
+  --app-muted: #b3a8c1;
+  --app-primary: #b99ae8;
+  --app-border: #3b3448;
+}
+
+/* Apply theme to common app surfaces */
+
+.page,
+section,
+.chat-topbar,
+.chat-composer {
+  color: var(--app-text);
+}
+
+.appearance-card,
+.post-card,
+.story-card,
+.chat-item,
+.notification-card {
+  background-color: var(--app-card);
+  color: var(--app-text);
+  border-color: var(--app-border);
+}
+
+button.primary-btn,
+.primary-btn {
+  background: var(--app-primary);
+}
+
+input,
+textarea,
+select {
+  font-family: inherit;
+}
