@@ -586,13 +586,70 @@ $("sendSnapBtn")?.addEventListener("click", async () => {
     showMessage("snapMessage", "Snap sent!");
     notify("Snap sent!");
   } catch (error) {
-    console.error("Snap send failed:", error);
-    const code = error?.code ? `${error.code}: ` : "";
-    showMessage(
-  "snapMessage",
-  `${code}${error?.message || "Could not send the Snap."}`
-);
-console.error("FULL SNAP ERROR:", error);
+    const redact = value => String(value).replace(
+      /\b(api[_-]?key|key|access[_-]?token|refresh[_-]?token|id[_-]?token|token|password|passwd|secret|client[_-]?secret|authorization)\b\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^&\s,;]+)/gi,
+      "$1=[REDACTED]"
+    ).replace(/\bBearer\s+\S+/gi, "Bearer [REDACTED]")
+      .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, "[REDACTED_API_KEY]");
+
+    const seen = new Set();
+    const errorChain = [];
+    let currentError = error;
+
+    while (currentError != null) {
+      if (typeof currentError === "object") {
+        if (seen.has(currentError)) break;
+        seen.add(currentError);
+      }
+      errorChain.push(currentError);
+      currentError = typeof currentError === "object"
+        ? currentError.cause
+        : null;
+    }
+
+    const rootError = errorChain[0];
+    const errorName = typeof rootError?.name === "string"
+      ? rootError.name
+      : "Unknown";
+    const errorMessage = typeof rootError?.message === "string"
+      ? rootError.message
+      : String(rootError ?? "Unknown error");
+    const firebaseError = errorChain.find(candidate =>
+      typeof candidate?.code === "string"
+    );
+    const details = [
+      `Error name: ${redact(errorName)}`,
+      ...(firebaseError
+        ? [`Firebase error code: ${redact(firebaseError.code)}`]
+        : []),
+      `Error message: ${redact(errorMessage)}`,
+      errorChain.length > 1
+        ? `Error cause:\n${errorChain.slice(1).map((cause, index) => {
+            const causeName = typeof cause?.name === "string"
+              ? cause.name
+              : "Unknown";
+            const causeMessage = typeof cause?.message === "string"
+              ? cause.message
+              : String(cause);
+            const causeStack = typeof cause?.stack === "string"
+              ? `\n${cause.stack}`
+              : "";
+            return `Cause ${index + 1}: ${causeName}: ${causeMessage}${causeStack}`;
+          }).map(redact).join("\n\n")}`
+        : "Error cause: (not available)",
+      typeof rootError?.stack === "string"
+        ? `Stack trace:\n${redact(rootError.stack)}`
+        : "Stack trace: (not available)"
+    ];
+
+    const message = $("snapMessage");
+    if (message) {
+      message.style.whiteSpace = "pre-wrap";
+      message.style.overflowWrap = "anywhere";
+      message.style.maxHeight = "50vh";
+      message.style.overflowY = "auto";
+      message.textContent = details.join("\n\n");
+    }
   } finally {
     button.disabled = false;
   }
