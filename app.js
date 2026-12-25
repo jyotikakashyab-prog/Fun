@@ -175,6 +175,22 @@ $("signupBtn")?.addEventListener("click", async () => {
 
 $("googleBtn")?.addEventListener("click", async () => {
   try {
+    $("resetPasswordBtn")?.addEventListener("click", async () => {
+  const email = currentUser?.email;
+
+  if (!email) {
+    message("resetPasswordMessage", "No email address is linked to this account.");
+    return;
+  }
+
+  try {
+    await sendPasswordResetEmail(auth, email);
+    message("resetPasswordMessage", "Password reset email sent. Check your inbox.");
+  } catch (error) {
+    console.error("Password reset error:", error);
+    message("resetPasswordMessage", friendlyError(error));
+  }
+});
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({
       prompt: "select_account"
