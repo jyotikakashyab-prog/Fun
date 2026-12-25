@@ -220,6 +220,10 @@ function listenToUsers() {
 const getUser = uid =>
   users.find(u => u.uid === uid) || { uid, name: "FUN User" };
 
+getRedirectResult(auth).catch(error => {
+  console.error("Google redirect error:", error);
+  message("authMessage", friendlyError(error));
+});
 // AUTH STATE
 onAuthStateChanged(auth, async user => {
   currentUser = user;
