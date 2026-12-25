@@ -26,10 +26,21 @@ import {
   limit
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const app = getApp();
+const firebaseConfig = {
+  apiKey: "968f890c4e86fc8f28d91fe5d9f7886b",
+  authDomain: "fun-social-8a28f.firebaseapp.com",
+  projectId: "fun-social-8a28f",
+  storageBucket: "fun-social-8a28f.firebasestorage.app",
+  messagingSenderId: "1093626693945",
+  appId: "1:1093626693945:web:ea07b7d326edc99f5d80e8"
+};
+
+const app = getApps().length
+  ? getApps()[0]
+  : initializeApp(firebaseConfig);
+
 const auth = getAuth(app);
 const db = getFirestore(app);
-
 const $ = id => document.getElementById(id);
 
 // Use the SAME ImgBB key as app.js.
