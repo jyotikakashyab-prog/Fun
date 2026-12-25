@@ -50,6 +50,8 @@ const IMGBB_API_KEY = "f09ae9bd754027fabf645c21f8b2c199";
 const SPOTIFY_CLIENT_ID = "de8f0663b3cf41eab165294cebef49c9";
 const SPOTIFY_REDIRECT_URI =
   "https://jyotikakashyab-prog.github.io/Fun/";
+const SPOTIFY_NOTE_DRAFT_KEY = "fun_spotify_note_draft";
+const SPOTIFY_REFRESH_TOKEN_KEY = "fun_spotify_refresh_token";
 
 let currentUser = null;
 let cameraStream = null;
@@ -382,12 +384,6 @@ $("cameraCapture")?.addEventListener("click", () => {
   canvas.height = video.videoHeight;
 
   const context = canvas.getContext("2d");
-
-  if (cameraFacing === "user") {
-    context.translate(canvas.width, 0);
-    context.scale(-1, 1);
-  }
-
   context.filter = filters[currentFilter];
   context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
@@ -599,8 +595,7 @@ function listenForReceivedSnaps() {
   snapListener = onSnapshot(
     query(
       collection(db, "snaps"),
-      where("to", "==", currentUser.uid),
-      limit(100)
+      where("to", "==", currentUser.uid)
     ),
     snapshot => {
       const container = $("receivedSnaps");
@@ -614,7 +609,11 @@ function listenForReceivedSnaps() {
           const expiry = s.expiresAt?.toMillis?.();
           return s.status !== "opened" &&
             (!expiry || expiry > Date.now());
-        });
+        })
+        .sort((a, b) =>
+          (b.createdAt?.toMillis?.() || 0) -
+          (a.createdAt?.toMillis?.() || 0)
+        );
 
       available.forEach(snap => {
         const button = document.createElement("button");
@@ -713,14 +712,52 @@ async function createSpotifyLogin() {
     "https://accounts.spotify.com/authorize?" + params.toString();
 }
 
+function saveSpotifyToken(data, previousRefreshToken = null) {
+  if (!data.access_token) {
+    throw new Error("Spotify did not return an access token.");
+  }
+
+  spotifyToken = data.access_token;
+  localStorage.setItem("fun_spotify_token", spotifyToken);
+  localStorage.setItem(
+    "fun_spotify_expiry",
+    String(Date.now() + data.expires_in * 1000)
+  );
+
+  const refreshToken = data.refresh_token || previousRefreshToken;
+  if (refreshToken) {
+    localStorage.setItem(SPOTIFY_REFRESH_TOKEN_KEY, refreshToken);
+  }
+}
+
+function clearSpotifyTokens() {
+  spotifyToken = null;
+  localStorage.removeItem("fun_spotify_token");
+  localStorage.removeItem("fun_spotify_expiry");
+  localStorage.removeItem(SPOTIFY_REFRESH_TOKEN_KEY);
+}
+
 async function exchangeSpotifyCode() {
   const params = new URLSearchParams(location.search);
   const code = params.get("code");
 
-  if (!code) return;
+  if (!code) {
+    const authError = params.get("error");
+    if (authError) {
+      history.replaceState({}, document.title, location.pathname);
+      showMessage("spotifyMessage", `Spotify authorization failed: ${authError}`);
+      $("spotifyModal").hidden = false;
+    }
+    return;
+  }
 
   const verifier = localStorage.getItem("fun_spotify_verifier");
-  if (!verifier) return;
+  if (!verifier) {
+    history.replaceState({}, document.title, location.pathname);
+    showMessage("spotifyMessage", "Spotify sign-in expired. Please try again.");
+    $("spotifyModal").hidden = false;
+    return;
+  }
 
   try {
     const response = await fetch(
@@ -746,19 +783,15 @@ async function exchangeSpotifyCode() {
       throw new Error(data.error_description || "Spotify login failed.");
     }
 
-    spotifyToken = data.access_token;
-    localStorage.setItem("fun_spotify_token", spotifyToken);
-    localStorage.setItem(
-      "fun_spotify_expiry",
-      String(Date.now() + data.expires_in * 1000)
-    );
-
+    saveSpotifyToken(data);
     localStorage.removeItem("fun_spotify_verifier");
 
     history.replaceState({}, document.title, location.pathname);
+    $("spotifyModal").hidden = false;
     notify("Spotify connected!");
   } catch (error) {
-    notify(error.message);
+    showMessage("spotifyMessage", error.message);
+    $("spotifyModal").hidden = false;
   }
 }
 
@@ -771,20 +804,53 @@ async function getSpotifyToken() {
     return savedToken;
   }
 
-  spotifyToken = null;
-  localStorage.removeItem("fun_spotify_token");
-  return null;
+  const refreshToken = localStorage.getItem(SPOTIFY_REFRESH_TOKEN_KEY);
+  if (!refreshToken) {
+    clearSpotifyTokens();
+    return null;
+  }
+
+  const response = await fetch("https://accounts.spotify.com/api/token", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: new URLSearchParams({
+      client_id: SPOTIFY_CLIENT_ID,
+      grant_type: "refresh_token",
+      refresh_token: refreshToken
+    })
+  });
+  const data = await response.json();
+
+  if (!response.ok) {
+    if (response.status === 400 || response.status === 401) {
+      clearSpotifyTokens();
+      return null;
+    }
+    throw new Error(data.error_description || "Could not refresh Spotify.");
+  }
+
+  saveSpotifyToken(data, refreshToken);
+  return spotifyToken;
 }
 
 $("openSpotifySearch")?.addEventListener("click", async () => {
-  await getSpotifyToken();
+  try {
+    if (!await getSpotifyToken()) {
+      localStorage.setItem(
+        SPOTIFY_NOTE_DRAFT_KEY,
+        $("noteText").value
+      );
+      await createSpotifyLogin();
+      return;
+    }
 
-  if (!spotifyToken) {
-    createSpotifyLogin();
-    return;
+    $("spotifyModal").hidden = false;
+  } catch (error) {
+    showMessage("spotifyMessage", error.message);
+    $("spotifyModal").hidden = false;
   }
-
-  $("spotifyModal").hidden = false;
 });
 
 $("spotifyClose")?.addEventListener("click", () => {
@@ -795,16 +861,14 @@ async function searchSpotify() {
   const term = $("spotifySearchInput").value.trim();
   if (!term) return;
 
-  await getSpotifyToken();
-
-  if (!spotifyToken) {
-    return showMessage("spotifyMessage", "Connect Spotify first.");
-  }
-
-  showMessage("spotifyMessage", "Searching...");
-  $("spotifyResults").innerHTML = "";
-
   try {
+    if (!await getSpotifyToken()) {
+      return showMessage("spotifyMessage", "Connect Spotify first.");
+    }
+
+    showMessage("spotifyMessage", "Searching...");
+    $("spotifyResults").innerHTML = "";
+
     const response = await fetch(
       "https://api.spotify.com/v1/search?" +
       new URLSearchParams({
@@ -988,6 +1052,12 @@ async function loadNotes() {
 // --------------------------------------------------
 // STARTUP
 // --------------------------------------------------
+
+const savedNoteDraft = localStorage.getItem(SPOTIFY_NOTE_DRAFT_KEY);
+if (savedNoteDraft !== null) {
+  $("noteText").value = savedNoteDraft;
+  localStorage.removeItem(SPOTIFY_NOTE_DRAFT_KEY);
+}
 
 onAuthStateChanged(auth, async user => {
   currentUser = user;
