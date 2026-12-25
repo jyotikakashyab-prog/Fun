@@ -382,25 +382,33 @@ async function openCamera() {
 
     cameraStream = await navigator.mediaDevices.getUserMedia({
       video: {
-        facingMode: cameraFacing,
+        facingMode: { ideal: cameraFacing },
         width: { ideal: 1280 },
         height: { ideal: 1280 }
       },
       audio: false
     });
 
-    $("cameraVideo").srcObject = cameraStream;
+    const video = $("cameraVideo");
 
-    $("cameraVideo").style.filter =
-      filters[currentFilter];
+    video.srcObject = cameraStream;
+    video.style.filter = filters[currentFilter];
+
+    // Correct the inverted front-camera preview.
+    video.style.transform =
+      cameraFacing === "user" ? "rotate(180deg)" : "none";
+
+    video.style.transformOrigin = "center center";
+
+    await video.play();
 
     $("cameraHint").textContent = "Ready to capture!";
 
   } catch (error) {
-    $("cameraHint").textContent =
-      "Camera permission denied or camera unavailable. Try the gallery.";
+    console.error("Camera error:", error);
 
-    console.error(error);
+    $("cameraHint").textContent =
+      "Camera unavailable. Try the gallery.";
   }
 }
 
@@ -476,20 +484,25 @@ $("cameraCapture")?.addEventListener("click", () => {
     return notify("Camera is not ready.");
   }
 
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
+  const width = video.videoWidth;
+  const height = video.videoHeight;
+
+  canvas.width = width;
+  canvas.height = height;
 
   const context = canvas.getContext("2d");
 
   context.filter = filters[currentFilter];
 
-  context.drawImage(
-    video,
-    0,
-    0,
-    canvas.width,
-    canvas.height
-  );
+  if (cameraFacing === "user") {
+    // Correct both horizontal and vertical inversion.
+    context.translate(width, height);
+    context.rotate(Math.PI);
+  }
+
+  context.drawImage(video, 0, 0, width, height);
+
+  context.filter = "none";
 
   canvas.toBlob(blob => {
     if (!blob) {
@@ -500,6 +513,9 @@ $("cameraCapture")?.addEventListener("click", () => {
 
     $("cameraImagePreview").src =
       URL.createObjectURL(blob);
+
+    $("cameraImagePreview").style.transform = "none";
+    $("cameraImagePreview").style.filter = "none";
 
     $("cameraImagePreview").hidden = false;
     $("cameraVideo").hidden = true;
