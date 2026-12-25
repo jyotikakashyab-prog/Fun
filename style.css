@@ -153,6 +153,11 @@ textarea {
   margin-bottom: 25px;
 }
 
+.auth-divider {
+  margin: 14px 0 0;
+  color: var(--app-muted);
+}
+
 .auth-card input {
   margin: 7px 0;
 }

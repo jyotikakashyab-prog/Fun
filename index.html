@@ -14,7 +14,7 @@
 
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 
 <body>
@@ -45,12 +45,48 @@
     <button id="signupBtn" class="primary-btn">Create account</button>
     <button id="loginBtn" class="secondary-btn">Log in</button>
 
-    <!-- Hidden compatibility element for existing app.js.
-         It is not visible or usable. -->
-    <button id="googleBtn" type="button" hidden aria-hidden="true" tabindex="-1"></button>
+    <div class="auth-divider">or</div>
+    <button id="googleBtn" class="secondary-btn" type="button">
+      Continue with Google
+    </button>
 
     <p id="authMessage" class="message"></p>
 
+  </div>
+</section>
+
+<!-- PASSWORD RESET ACTION LINK -->
+<section id="passwordResetScreen" class="auth-screen" hidden>
+  <div class="auth-card">
+    <h1 class="auth-logo">FUN<span>.</span></h1>
+    <h2>Choose a new password</h2>
+    <p id="passwordResetMessage" class="message" role="status">
+      Checking your reset link...
+    </p>
+
+    <form id="passwordResetForm" hidden>
+      <input
+        id="passwordResetPassword"
+        type="password"
+        placeholder="New password"
+        autocomplete="new-password"
+        minlength="6"
+        required
+      >
+      <input
+        id="passwordResetConfirm"
+        type="password"
+        placeholder="Confirm new password"
+        autocomplete="new-password"
+        minlength="6"
+        required
+      >
+      <button id="passwordResetSubmit" class="primary-btn" type="submit">
+        Save new password
+      </button>
+    </form>
+
+    <a id="passwordResetReturn" href="./">Return to log in</a>
   </div>
 </section>
 
@@ -676,8 +712,8 @@ window.addEventListener("unhandledrejection", function(event) {
 
 
 <!-- APP MODULES -->
-<script type="module" src="app.js?v=20"></script>
-<script type="module" src="enhancements.js?v=13"></script>
+<script type="module" src="app.js?v=22"></script>
+<script type="module" src="enhancements.js?v=14"></script>
 <script type="module" src="themes.js?v=5"></script>
 <script type="module" src="features.js?v=6"></script>
 <script type="module" src="social.js?v=6"></script>

@@ -394,9 +394,8 @@ async function openCamera() {
     video.srcObject = cameraStream;
     video.style.filter = filters[currentFilter];
 
-    // Correct the inverted front-camera preview.
     video.style.transform =
-      cameraFacing === "user" ? "rotate(180deg)" : "none";
+      cameraFacing === "user" ? "scaleX(-1)" : "none";
 
     video.style.transformOrigin = "center center";
 
@@ -495,9 +494,8 @@ $("cameraCapture")?.addEventListener("click", () => {
   context.filter = filters[currentFilter];
 
   if (cameraFacing === "user") {
-    // Correct both horizontal and vertical inversion.
-    context.translate(width, height);
-    context.rotate(Math.PI);
+    context.translate(width, 0);
+    context.scale(-1, 1);
   }
 
   context.drawImage(video, 0, 0, width, height);

@@ -5,7 +5,11 @@ import {
   getAuth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  GoogleAuthProvider,
+  signInWithPopup,
   sendPasswordResetEmail,
+  verifyPasswordResetCode,
+  confirmPasswordReset,
   onAuthStateChanged,
   signOut,
   updateProfile
@@ -108,9 +112,72 @@ function friendlyError(error) {
     "auth/too-many-requests": "Too many tries. Wait a little.",
     "auth/network-request-failed": "Check your internet connection.",
     "auth/user-not-found": "No account was found with that email.",
+    "auth/operation-not-allowed": "This sign-in method is disabled. Enable it in Firebase Authentication settings.",
+    "auth/popup-closed-by-user": "Google sign-in was canceled.",
+    "auth/popup-blocked": "Allow pop-ups for this site to sign in with Google.",
+    "auth/expired-action-code": "This password reset link has expired. Request a new reset email.",
+    "auth/invalid-action-code": "This password reset link is invalid or has already been used. Request a new reset email.",
     "auth/requires-recent-login": "Please log in again before doing this."
   }[error.code] || error.message || "Something went wrong.";
 }
+
+const passwordResetParams = new URLSearchParams(window.location.search);
+const isPasswordResetLink =
+  passwordResetParams.get("mode") === "resetPassword";
+const passwordResetCode = passwordResetParams.get("oobCode") || "";
+
+async function handlePasswordResetLink() {
+  if (!isPasswordResetLink) return;
+
+  $("authScreen").hidden = true;
+  $("appScreen").hidden = true;
+  $("bottomNav").hidden = true;
+  document.querySelector(".topbar").hidden = true;
+  $("passwordResetScreen").hidden = false;
+
+  if (!passwordResetCode) {
+    message("passwordResetMessage", "This password reset link is invalid.");
+    return;
+  }
+
+  try {
+    const email = await verifyPasswordResetCode(auth, passwordResetCode);
+    message("passwordResetMessage", `Choose a new password for ${email}.`);
+    $("passwordResetForm").hidden = false;
+  } catch (error) {
+    console.error("Password reset link error:", error);
+    message("passwordResetMessage", friendlyError(error));
+  }
+}
+
+handlePasswordResetLink();
+
+$("passwordResetForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const password = $("passwordResetPassword").value;
+  const confirmation = $("passwordResetConfirm").value;
+
+  if (password !== confirmation) {
+    message("passwordResetMessage", "The passwords do not match.");
+    return;
+  }
+
+  const button = $("passwordResetSubmit");
+  button.disabled = true;
+
+  try {
+    await confirmPasswordReset(auth, passwordResetCode, password);
+    $("passwordResetForm").hidden = true;
+    $("passwordResetReturn").hidden = false;
+    message("passwordResetMessage", "Your password has been changed.");
+  } catch (error) {
+    console.error("Password reset failed:", error);
+    message("passwordResetMessage", friendlyError(error));
+  } finally {
+    button.disabled = false;
+  }
+});
 
 // NAVIGATION
 function setPage(pageId) {
@@ -278,6 +345,26 @@ $("loginBtn")?.addEventListener("click", async () => {
   }
 });
 
+// GOOGLE LOGIN
+$("googleBtn")?.addEventListener("click", async () => {
+  const button = $("googleBtn");
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+
+  button.disabled = true;
+  message("authMessage", "Signing in with Google...");
+
+  try {
+    await signInWithPopup(auth, provider);
+    message("authMessage", "");
+  } catch (error) {
+    console.error("Google sign-in error:", error);
+    message("authMessage", friendlyError(error));
+  } finally {
+    button.disabled = false;
+  }
+});
+
 // PASSWORD RESET
 $("resetPasswordBtn")?.addEventListener("click", async () => {
   const email = currentUser?.email;
@@ -353,6 +440,8 @@ const getUser = uid =>
 // AUTH STATE
 onAuthStateChanged(auth, async user => {
   currentUser = user;
+
+  if (isPasswordResetLink) return;
 
   stopListeners();
 
