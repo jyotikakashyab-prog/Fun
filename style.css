@@ -1,5 +1,6 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Lora:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Lora:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&family=Josefin+Sans:wght@400;500;600;700&family=Raleway:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Pacifico&family=Caveat:wght@400;500;600;700&family=Dancing+Script:wght@400;500;600;700&family=Sacramento&family=Libre+Baskerville:wght@400;700&family=Merriweather:wght@400;700&family=Roboto:wght@400;500;700&family=Ubuntu:wght@400;500;700&family=Figtree:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Kalam:wght@400;700&family=Archivo:wght@400;500;600;700&display=swap');
+
 :root {
   --bg: #100d18;
   --surface: #1b1725;
@@ -10,6 +11,14 @@
   --muted: #aaa2b8;
   --border: #332b40;
   --radius: 20px;
+
+  --app-bg: #fff7fa;
+  --app-card: #ffffff;
+  --app-text: #443743;
+  --app-muted: #907d8d;
+  --app-primary: #e99ab9;
+  --app-border: #f0dce7;
+  --app-font: 'Poppins';
 }
 
 * {
@@ -22,10 +31,11 @@ html {
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: "DM Sans", sans-serif;
   padding-bottom: 85px;
+  background: var(--app-bg);
+  color: var(--app-text);
+  font-family: var(--app-font), sans-serif;
+  transition: background .25s, color .25s;
 }
 
 button,
@@ -51,9 +61,9 @@ input,
 textarea,
 select {
   width: 100%;
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  color: var(--text);
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  color: var(--app-text);
   padding: 14px;
   border-radius: 13px;
   outline: none;
@@ -63,7 +73,7 @@ select {
 input:focus,
 textarea:focus,
 select:focus {
-  border-color: var(--purple);
+  border-color: var(--app-primary);
 }
 
 textarea {
@@ -83,8 +93,8 @@ textarea {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: rgba(16,13,24,.94);
-  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--app-bg) 92%, transparent);
+  border-bottom: 1px solid var(--app-border);
   position: sticky;
   top: 0;
   z-index: 50;
@@ -93,17 +103,17 @@ textarea {
 
 .brand,
 .auth-logo {
-  font-family: "Playfair Display", serif;
+  font-family: 'Playfair Display', serif;
   font-weight: 800;
   font-size: 31px;
-  color: white;
+  color: var(--app-text);
   text-decoration: none;
   letter-spacing: -1px;
 }
 
 .brand span,
 .auth-logo span {
-  color: var(--pink);
+  color: var(--app-primary);
 }
 
 .header-actions {
@@ -114,7 +124,7 @@ textarea {
 .icon-btn {
   width: 39px;
   height: 39px;
-  background: var(--surface2);
+  background: var(--app-card);
   border-radius: 13px;
   font-size: 23px;
 }
@@ -131,15 +141,15 @@ textarea {
 .auth-card {
   width: 100%;
   max-width: 390px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
   border-radius: 25px;
   padding: 30px;
   text-align: center;
 }
 
 .auth-card > p {
-  color: var(--muted);
+  color: var(--app-muted);
   margin-bottom: 25px;
 }
 
@@ -164,15 +174,15 @@ textarea {
 }
 
 .primary-btn {
-  background: linear-gradient(110deg, #a98aff, #ed83c2);
-  color: #160f20;
+  background: var(--app-primary);
+  color: white;
 }
 
 .secondary-btn,
 .google-btn {
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  color: var(--text);
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  color: var(--app-text);
 }
 
 .primary-btn:active,
@@ -181,14 +191,14 @@ textarea {
 }
 
 .text-btn {
-  color: var(--pink);
+  color: var(--app-primary);
   background: transparent;
   font-weight: 700;
 }
 
 .message {
   font-size: 13px;
-  color: var(--pink);
+  color: var(--app-primary);
   min-height: 17px;
 }
 
@@ -202,12 +212,19 @@ main {
 }
 
 .page {
+  color: var(--app-text);
   animation: appear .25s ease;
 }
 
 @keyframes appear {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .section-heading {
@@ -217,11 +234,11 @@ main {
 .section-heading h2,
 .section-heading h3 {
   margin: 0;
-  font-family: "Playfair Display", serif;
+  font-family: 'Playfair Display', serif;
 }
 
 .section-heading span {
-  color: var(--muted);
+  color: var(--app-muted);
   font-size: 12px;
 }
 
@@ -232,8 +249,8 @@ main {
 .note-composer,
 .snap-studio,
 .reel-upload {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
   border-radius: var(--radius);
   padding: 16px;
   margin-bottom: 22px;
@@ -257,13 +274,19 @@ main {
   gap: 13px;
   overflow-x: auto;
   padding: 16px 0;
+  scrollbar-width: none;
+}
+
+.stories-list::-webkit-scrollbar,
+.notes-list::-webkit-scrollbar {
+  display: none;
 }
 
 .story-item {
   min-width: 66px;
   text-align: center;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--app-muted);
 }
 
 .story-item img,
@@ -272,7 +295,7 @@ main {
   height: 62px;
   object-fit: cover;
   border-radius: 50%;
-  border: 2px solid var(--pink);
+  border: 2px solid var(--app-primary);
   padding: 2px;
 }
 
@@ -280,26 +303,64 @@ main {
   flex: 1;
 }
 
-/* NOTES */
+/* INSTAGRAM-STYLE NOTES */
+
+.notes-section {
+  padding: 14px;
+  overflow: hidden;
+}
+
+.notes-section h3 {
+  margin: 0;
+}
 
 .notes-list {
   display: flex;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 15px;
   overflow-x: auto;
-  padding-top: 12px;
+  padding: 12px 2px 8px;
+  scrollbar-width: none;
 }
 
 .note-card {
-  min-width: 150px;
-  max-width: 190px;
-  background: var(--surface2);
-  padding: 13px;
-  border-radius: 16px;
+  position: relative;
+  flex: 0 0 116px;
+  width: 116px;
+  min-width: 116px;
+  min-height: 112px;
+  max-width: 116px;
+  padding: 13px 11px;
+  border-radius: 20px 20px 20px 8px;
+  background: var(--app-bg);
+  border: 1px solid var(--app-border);
+  box-shadow: 0 4px 12px rgba(0,0,0,.06);
   overflow-wrap: anywhere;
+  transition: transform .2s, box-shadow .2s;
+}
+
+.note-card:nth-child(3n+1) {
+  border-radius: 20px 20px 8px 20px;
+}
+
+.note-card:nth-child(3n+2) {
+  border-radius: 20px 8px 20px 20px;
+}
+
+.note-card:active {
+  transform: scale(.96);
 }
 
 .note-card p {
+  margin: 0 0 10px;
   font-size: 13px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.note-card small {
+  color: var(--app-muted);
+  font-size: 10px;
 }
 
 .note-card img {
@@ -307,12 +368,26 @@ main {
   border-radius: 9px;
 }
 
-.note-card small {
-  color: var(--muted);
+.note-card .avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
 }
 
-.selected-track {
-  margin-top: 10px;
+.note-card:nth-child(4n+1) {
+  background: #fff0f5;
+}
+
+.note-card:nth-child(4n+2) {
+  background: #f2edff;
+}
+
+.note-card:nth-child(4n+3) {
+  background: #edf8ff;
+}
+
+.note-card:nth-child(4n+4) {
+  background: #eff9f1;
 }
 
 /* FEED */
@@ -322,8 +397,8 @@ main {
 }
 
 .post-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
   border-radius: 20px;
   overflow: hidden;
   margin-bottom: 20px;
@@ -367,11 +442,11 @@ main {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--purple), var(--pink));
+  background: linear-gradient(135deg, var(--app-primary), #d9a8f5);
   display: grid;
   place-items: center;
   font-weight: 800;
-  color: #1a1020;
+  color: white;
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -398,9 +473,9 @@ main {
 }
 
 .user-item {
-  background: var(--surface);
+  background: var(--app-card);
   padding: 14px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--app-border);
   border-radius: 16px;
   display: flex;
   gap: 10px;
@@ -422,7 +497,7 @@ main {
 }
 
 .profile-details p {
-  color: var(--muted);
+  color: var(--app-muted);
   overflow-wrap: anywhere;
 }
 
@@ -431,7 +506,8 @@ main {
   justify-content: space-around;
   text-align: center;
   padding: 18px 5px;
-  background: var(--surface);
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
   border-radius: 18px;
   margin: 18px 0;
 }
@@ -447,7 +523,7 @@ main {
 }
 
 .profile-stats span {
-  color: var(--muted);
+  color: var(--app-muted);
   font-size: 12px;
 }
 
@@ -476,7 +552,7 @@ main {
 
 .snap-placeholder {
   text-align: center;
-  color: var(--muted);
+  color: var(--app-muted);
 }
 
 .snap-placeholder span {
@@ -510,7 +586,8 @@ main {
 }
 
 .reel-card {
-  background: var(--surface);
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
   border-radius: 18px;
   overflow: hidden;
 }
@@ -532,21 +609,18 @@ main {
   gap: 8px;
 }
 
-.chat-composer input {
-  flex: 1;
-}
-
 #chatMessages {
   min-height: 180px;
   max-height: 400px;
   overflow-y: auto;
   padding: 12px;
-  background: var(--surface);
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
   border-radius: 15px;
 }
 
 .chat-message {
-  background: var(--surface2);
+  background: var(--app-bg);
   padding: 10px 13px;
   border-radius: 13px;
   margin: 7px 0;
@@ -573,8 +647,8 @@ main {
   max-width: 480px;
   max-height: 94vh;
   overflow-y: auto;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
   border-radius: 22px;
   padding: 18px;
 }
@@ -587,12 +661,12 @@ main {
 }
 
 .modal-header h2 {
-  font-family: "Playfair Display", serif;
+  font-family: 'Playfair Display', serif;
 }
 
 .modal-header button,
 #snapViewerClose {
-  background: var(--surface2);
+  background: var(--app-bg);
   padding: 9px 13px;
   border-radius: 10px;
 }
@@ -633,13 +707,13 @@ main {
   flex-shrink: 0;
   padding: 9px 12px;
   border-radius: 20px;
-  background: var(--surface2);
+  background: var(--app-bg);
   font-size: 12px;
 }
 
 .filter-chip.active {
-  background: var(--purple);
-  color: #170f20;
+  background: var(--app-primary);
+  color: white;
 }
 
 .camera-actions {
@@ -651,7 +725,7 @@ main {
 }
 
 .camera-actions button {
-  background: var(--surface2);
+  background: var(--app-bg);
   border-radius: 12px;
   padding: 12px;
 }
@@ -693,29 +767,6 @@ main {
   border-radius: 15px;
 }
 
-/* SPOTIFY */
-
-.selected-track,
-.spotify-result {
-  background: var(--surface2);
-  padding: 10px;
-  border-radius: 13px;
-  margin: 8px 0;
-}
-
-.spotify-result {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.spotify-result img {
-  width: 50px;
-  height: 50px;
-  border-radius: 8px;
-  object-fit: cover;
-}
-
 /* BOTTOM NAV */
 
 .bottom-nav {
@@ -723,8 +774,8 @@ main {
   bottom: 0;
   left: 0;
   width: 100%;
-  background: rgba(27,23,37,.97);
-  border-top: 1px solid var(--border);
+  background: var(--app-card);
+  border-top: 1px solid var(--app-border);
   display: flex;
   justify-content: space-around;
   padding: 9px 4px calc(9px + env(safe-area-inset-bottom));
@@ -734,7 +785,7 @@ main {
 
 .nav-btn {
   background: transparent;
-  color: var(--muted);
+  color: var(--app-muted);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -748,7 +799,7 @@ main {
 }
 
 .nav-btn.active {
-  color: var(--pink);
+  color: var(--app-primary);
 }
 
 /* TOAST */
@@ -758,57 +809,19 @@ main {
   bottom: 90px;
   left: 50%;
   transform: translateX(-50%);
-  background: #30273d;
-  border: 1px solid var(--border);
+  background: var(--app-card);
+  color: var(--app-text);
+  border: 1px solid var(--app-border);
   padding: 12px 18px;
   border-radius: 14px;
   z-index: 300;
   display: none;
   max-width: 90%;
   text-align: center;
+  box-shadow: 0 5px 25px rgba(0,0,0,.12);
 }
 
-/* RESPONSIVE */
-
-@media (min-width: 760px) {
-  main {
-    padding: 30px;
-  }
-
-  .explore-grid,
-  .profile-posts {
-    grid-template-columns: repeat(3, minmax(0,1fr));
-  }
-}
-
-@media (max-width: 420px) {
-  .topbar {
-    padding: 0 15px;
-  }
-
-  main {
-    padding: 14px 11px;
-  }
-
-  .profile-header {
-    gap: 12px;
-  }
-
-  .avatar.large {
-    width: 72px;
-    height: 72px;
-  }
-
-  .profile-details h2 {
-    font-size: 19px;
-  }
-
-  .profile-photo-actions button {
-    flex-basis: 40%;
-  }
-}
-
-/* FUN DIRECT MESSAGES */
+/* CHAT INBOX */
 
 .chat-inbox-item {
   display: flex;
@@ -818,10 +831,9 @@ main {
   text-align: left;
   padding: 12px;
   border: 0;
-  border-bottom: 1px solid #dddddd30;
+  border-bottom: 1px solid var(--app-border);
   background: transparent;
   color: inherit;
-  cursor: pointer;
 }
 
 .chat-inbox-details {
@@ -897,12 +909,12 @@ main {
   padding: 11px 15px;
   border-radius: 18px;
   overflow-wrap: anywhere;
-  background: #e9e4f5;
-  color: #252033;
+  background: var(--app-bg);
+  color: var(--app-text);
 }
 
 .chat-message.mine .chat-bubble {
-  background: #7651d6;
+  background: var(--app-primary);
   color: white;
   border-bottom-right-radius: 5px;
 }
@@ -915,7 +927,6 @@ main {
   font-size: 10px;
   opacity: .55;
 }
-/* MODERN CHAT LAYOUT */
 
 #messagesPage {
   padding-bottom: 90px;
@@ -925,7 +936,7 @@ main {
   width: 100%;
   padding: 14px;
   border-radius: 15px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--app-border);
   margin: 12px 0;
 }
 
@@ -941,10 +952,7 @@ main {
   flex-direction: column;
 }
 
-#chatWindow[hidden] {
-  display: none !important;
-}
-
+#chatWindow[hidden],
 #inboxScreen[hidden] {
   display: none !important;
 }
@@ -954,14 +962,12 @@ main {
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--app-border);
 }
 
 #backToInbox {
-  border: none;
   background: transparent;
   font-size: 25px;
-  cursor: pointer;
 }
 
 #chatMessages {
@@ -984,29 +990,7 @@ main {
   padding: 12px;
 }
 
-/* =========================
-   FUN THEMES & FONTS
-========================= */
-
-:root {
-  --app-bg: #fff7fa;
-  --app-card: #ffffff;
-  --app-text: #443743;
-  --app-muted: #907d8d;
-  --app-primary: #e99ab9;
-  --app-border: #f0dce7;
-}
-
-body {
-  background: var(--app-bg);
-  color: var(--app-text);
-  font-family: var(--app-font, 'Poppins'), sans-serif;
-  transition: background .25s, color .25s;
-}
-
-.page {
-  color: var(--app-text);
-}
+/* APPEARANCE SETTINGS */
 
 .appearance-card {
   background: var(--app-card);
@@ -1046,7 +1030,6 @@ body {
   margin-top: 20px;
   width: 100%;
   padding: 13px;
-  border: none;
   border-radius: 12px;
   background: var(--app-primary);
   color: white;
@@ -1054,7 +1037,7 @@ body {
   cursor: pointer;
 }
 
-/* THEME COLOURS */
+/* EXISTING THEMES — PRESERVED */
 
 :root[data-theme="pink"] {
   --app-bg: #fff5f8;
@@ -1128,32 +1111,200 @@ body {
   --app-border: #3b3448;
 }
 
-/* Apply theme to common app surfaces */
+/* ADDITIONAL AESTHETIC THEMES */
 
-.page,
-section,
-.chat-topbar,
-.chat-composer {
-  color: var(--app-text);
+:root[data-theme="lavender"] {
+  --app-bg: #f5f0ff;
+  --app-card: #fffaff;
+  --app-text: #493b61;
+  --app-muted: #9483aa;
+  --app-primary: #a88add;
+  --app-border: #e5d9f5;
 }
 
-.appearance-card,
-.post-card,
-.story-card,
-.chat-item,
-.notification-card {
-  background-color: var(--app-card);
-  color: var(--app-text);
-  border-color: var(--app-border);
+:root[data-theme="rose"] {
+  --app-bg: #fff0f3;
+  --app-card: #fffafb;
+  --app-text: #663d4b;
+  --app-muted: #a77d8b;
+  --app-primary: #e78ca9;
+  --app-border: #f4d1dd;
 }
 
-button.primary-btn,
-.primary-btn {
-  background: var(--app-primary);
+:root[data-theme="ocean"] {
+  --app-bg: #eaf7fa;
+  --app-card: #faffff;
+  --app-text: #284b5a;
+  --app-muted: #7799a5;
+  --app-primary: #64b9ce;
+  --app-border: #cce9ee;
 }
 
-input,
-textarea,
-select {
-  font-family: inherit;
+:root[data-theme="cherry"] {
+  --app-bg: #fff1f5;
+  --app-card: #fffafa;
+  --app-text: #5b3041;
+  --app-muted: #a47c8b;
+  --app-primary: #dc7096;
+  --app-border: #f1cfdd;
+}
+
+:root[data-theme="midnight"] {
+  --app-bg: #111321;
+  --app-card: #1c2033;
+  --app-text: #f1f0ff;
+  --app-muted: #a3a7c3;
+  --app-primary: #9c91ff;
+  --app-border: #343952;
+}
+
+:root[data-theme="caramel"] {
+  --app-bg: #f8efe5;
+  --app-card: #fffaf3;
+  --app-text: #594333;
+  --app-muted: #a18a75;
+  --app-primary: #c99466;
+  --app-border: #ead8c6;
+}
+
+:root[data-theme="sky"] {
+  --app-bg: #f0f6ff;
+  --app-card: #ffffff;
+  --app-text: #344663;
+  --app-muted: #8499b6;
+  --app-primary: #86aeea;
+  --app-border: #d7e4f7;
+}
+
+:root[data-theme="forest"] {
+  --app-bg: #edf5ed;
+  --app-card: #fafff9;
+  --app-text: #344b3b;
+  --app-muted: #829988;
+  --app-primary: #78ad87;
+  --app-border: #d3e5d6;
+}
+
+/* TAP SPARKLE EFFECT
+   JavaScript must create an element with class "tap-sparkle". */
+
+.tap-sparkle {
+  position: fixed;
+  z-index: 99999;
+  pointer-events: none;
+  width: 22px;
+  height: 22px;
+  color: var(--app-primary);
+  font-size: 20px;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  animation: sparkle-pop .65s ease-out forwards;
+  filter: drop-shadow(0 0 5px var(--app-primary));
+}
+
+@keyframes sparkle-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.2) rotate(-30deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.3) rotate(15deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -80%) scale(.4) rotate(90deg);
+  }
+}
+
+/* OPTIONAL DECORATIVE NOTE STYLES */
+
+.note-card.note-pink {
+  background: #ffe9f1;
+  color: #63394b;
+}
+
+.note-card.note-lavender {
+  background: #f0eaff;
+  color: #493c68;
+}
+
+.note-card.note-blue {
+  background: #e6f4ff;
+  color: #34536b;
+}
+
+.note-card.note-mint {
+  background: #e5f8ef;
+  color: #365b49;
+}
+
+.note-card.note-peach {
+  background: #fff0e5;
+  color: #674735;
+}
+
+.note-card.note-dark {
+  background: #282336;
+  color: #f8f2ff;
+}
+
+/* RESPONSIVE */
+
+@media (min-width: 760px) {
+  main {
+    padding: 30px;
+  }
+
+  .explore-grid,
+  .profile-posts {
+    grid-template-columns: repeat(3, minmax(0,1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .topbar {
+    padding: 0 15px;
+  }
+
+  main {
+    padding: 14px 11px;
+  }
+
+  .profile-header {
+    gap: 12px;
+  }
+
+  .avatar.large {
+    width: 72px;
+    height: 72px;
+  }
+
+  .profile-details h2 {
+    font-size: 19px;
+  }
+
+  .profile-photo-actions button {
+    flex-basis: 40%;
+  }
+}
+
+/* ACCESSIBILITY */
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
 }
