@@ -212,24 +212,49 @@
   </section>
 
   <!-- MESSAGES -->
-  <section id="messagesPage" class="page" hidden>
+<section id="messagesPage" class="page" hidden>
+
+  <!-- INBOX SCREEN -->
+  <div id="inboxScreen">
+
     <div class="section-heading">
       <h2>Messages</h2>
     </div>
-    
-<input id="newChatSearch" type="search" placeholder="Search people to message...">
-<div id="newChatResults"></div>
+
+    <input
+      id="newChatSearch"
+      type="search"
+      placeholder="Search people..."
+    >
+
+    <div id="newChatResults"></div>
 
     <div id="chatList"></div>
-    <div id="chatWindow" hidden>
+
+  </div>
+
+  <!-- CONVERSATION SCREEN -->
+  <div id="chatWindow" hidden>
+
+    <div class="chat-topbar">
+      <button id="backToInbox" type="button">←</button>
       <div id="chatHeader"></div>
-      <div id="chatMessages"></div>
-      <div class="chat-composer">
-        <input id="dmText" type="text" placeholder="Write a message...">
-        <button id="sendDmBtn" class="primary-btn">Send</button>
-      </div>
     </div>
-  </section>
+
+    <div id="chatMessages"></div>
+
+    <div class="chat-composer">
+      <input
+        id="dmText"
+        type="text"
+        placeholder="Write a message..."
+      >
+      <button id="sendDmBtn" class="primary-btn">Send</button>
+    </div>
+
+  </div>
+
+</section>
 
   <!-- NOTIFICATIONS -->
   <section id="notificationsPage" class="page" hidden>
