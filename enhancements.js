@@ -45,11 +45,8 @@ const app = getApps().length
 
 const auth = getAuth(app);
 const db = getFirestore(app);
+
 const $ = id => document.getElementById(id);
-const uploadStoredVideo = async (file, uid, purpose) => {
-  const { uploadVideo } = await import("./videoStorage.js");
-  return uploadVideo(app, file, uid, purpose);
-};
 
 // Use the same ImgBB key as app.js.
 const IMGBB_API_KEY = "184868ea6dacd1afbc4d5ef441068b71";
@@ -58,18 +55,8 @@ let currentUser = null;
 let cameraStream = null;
 let cameraFacing = "user";
 let cameraDestination = "snap";
-let cameraMode = "photo";
 let capturedBlob = null;
-let capturedMediaType = "";
-let cameraRecorder = null;
-let recordingStream = null;
-let recordingChunks = [];
-let recordingFrame = 0;
-let recordingTimer = null;
-let discardRecording = false;
-let cameraPreviewUrl = "";
 let snapListener = null;
-let snapViewerTimer = null;
 let selectedNoteDecoration = "note-lavender";
 
 const filters = {
@@ -162,21 +149,6 @@ async function uploadImage(file) {
   }
 
   return result.data.display_url;
-}
-
-async function setSnapMedia(file) {
-  const isVideo = file.type.startsWith("video/");
-  const mediaUrl = isVideo
-    ? await uploadStoredVideo(file, currentUser.uid, "snap")
-    : await uploadImage(file);
-  const image = $("snapPreview");
-  const video = $("snapVideoPreview");
-
-  image.src = isVideo ? "" : mediaUrl;
-  video.src = isVideo ? mediaUrl : "";
-  image.dataset.mediaUrl = mediaUrl;
-  image.dataset.mediaType = file.type;
-  $("snapPreviewWrap").hidden = false;
 }
 
 // --------------------------------------------------
@@ -274,7 +246,6 @@ $("removeProfilePhoto")?.addEventListener("click", () => {
 
 $("takeProfilePhoto")?.addEventListener("click", () => {
   cameraDestination = "profile";
-  cameraMode = "photo";
   openCamera();
 });
 
@@ -381,29 +352,9 @@ $("saveProfileBtn")?.addEventListener("click", async () => {
 // --------------------------------------------------
 
 async function stopCamera() {
-  clearTimeout(recordingTimer);
-  recordingTimer = null;
-
-  if (cameraRecorder) {
-    discardRecording = true;
-    const recorder = cameraRecorder;
-
-    if (recorder.state === "recording") recorder.stop();
-    if (recorder.state === "inactive") {
-      await new Promise(resolve =>
-        recorder.addEventListener("stop", resolve, { once: true })
-      );
-    }
-  }
-
   if (cameraStream) {
     cameraStream.getTracks().forEach(track => track.stop());
     cameraStream = null;
-  }
-
-  if (recordingStream) {
-    recordingStream.getTracks().forEach(track => track.stop());
-    recordingStream = null;
   }
 
   if ($("cameraVideo")) {
@@ -419,65 +370,30 @@ async function openCamera() {
 
   if (!$("cameraModal")) return;
 
-  if (cameraPreviewUrl) URL.revokeObjectURL(cameraPreviewUrl);
-  cameraPreviewUrl = "";
-  capturedBlob = null;
-  capturedMediaType = "";
-
   $("cameraModal").hidden = false;
 
   $("cameraImagePreview").hidden = true;
-  $("cameraImagePreview").removeAttribute("src");
-  $("cameraVideoPreview").hidden = true;
-  $("cameraVideoPreview").pause();
-  $("cameraVideoPreview").removeAttribute("src");
-  $("cameraVideoPreview").load();
   $("cameraVideo").hidden = false;
   $("cameraRetake").hidden = true;
   $("cameraUsePhoto").hidden = true;
-  $("cameraCapture").disabled = false;
-  $("cameraCapture").textContent = "●";
-  $("cameraModeToggle").hidden = cameraDestination === "profile";
-  $("cameraModeLabel").textContent =
-    `${cameraDestination.toUpperCase()} CAMERA`;
-  $("cameraModeToggle").textContent =
-    cameraMode === "photo" ? "Switch to video" : "Switch to photo";
-  $("cameraGalleryInput").accept =
-    cameraDestination === "profile"
-      ? "image/*"
-      : cameraMode === "photo" ? "image/*" : "video/*";
 
   try {
     await stopCamera();
 
-    const constraints = {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: { ideal: cameraFacing },
         width: { ideal: 1280 },
         height: { ideal: 1280 }
       },
-      audio: cameraMode === "video"
-    };
-
-    try {
-      cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
-    } catch (error) {
-      if (cameraMode !== "video") throw error;
-
-      cameraStream = await navigator.mediaDevices.getUserMedia({
-        ...constraints,
-        audio: false
-      });
-      $("cameraHint").textContent =
-        "Microphone unavailable; video will be silent.";
-    }
+      audio: false
+    });
 
     const video = $("cameraVideo");
 
     video.srcObject = cameraStream;
     video.style.filter = filters[currentFilter];
 
-    // Mirror the front camera horizontally, like a selfie preview.
     video.style.transform =
       cameraFacing === "user" ? "scaleX(-1)" : "none";
 
@@ -485,12 +401,7 @@ async function openCamera() {
 
     await video.play();
 
-    if (!constraints.audio || cameraStream.getAudioTracks().length) {
-      $("cameraHint").textContent =
-        cameraMode === "video"
-          ? "Ready to record a video."
-          : "Ready to capture!";
-    }
+    $("cameraHint").textContent = "Ready to capture!";
 
   } catch (error) {
     console.error("Camera error:", error);
@@ -507,20 +418,7 @@ function closeCamera() {
     $("cameraModal").hidden = true;
   }
 
-  $("cameraVideoPreview").pause();
-  $("cameraVideoPreview").removeAttribute("src");
-  $("cameraVideoPreview").load();
-  $("cameraImagePreview").removeAttribute("src");
-  $("cameraImagePreview").hidden = true;
-  $("cameraVideoPreview").hidden = true;
-
   capturedBlob = null;
-  capturedMediaType = "";
-
-  if (cameraPreviewUrl) {
-    URL.revokeObjectURL(cameraPreviewUrl);
-    cameraPreviewUrl = "";
-  }
 }
 
 $("cameraClose")?.addEventListener(
@@ -536,17 +434,6 @@ $("snapCameraBtn")?.addEventListener("click", () => {
 $("storyCameraBtn")?.addEventListener("click", () => {
   cameraDestination = "story";
   openCamera();
-});
-
-$("reelCameraBtn")?.addEventListener("click", () => {
-  cameraDestination = "reel";
-  cameraMode = "video";
-  openCamera();
-});
-
-$("cameraModeToggle")?.addEventListener("click", async () => {
-  cameraMode = cameraMode === "photo" ? "video" : "photo";
-  await openCamera();
 });
 
 $("cameraFlip")?.addEventListener("click", async () => {
@@ -588,183 +475,7 @@ $("filterStrip")?.addEventListener("click", event => {
   });
 });
 
-function showCapturedMedia(blob, type, hint) {
-  capturedBlob = blob;
-  capturedMediaType = type;
-
-  if (cameraPreviewUrl) URL.revokeObjectURL(cameraPreviewUrl);
-  cameraPreviewUrl = URL.createObjectURL(blob);
-
-  const isVideo = type.startsWith("video/");
-  $("cameraImagePreview").hidden = isVideo;
-  $("cameraVideoPreview").hidden = !isVideo;
-  $("cameraImagePreview").removeAttribute("src");
-  $("cameraVideoPreview").pause();
-  $("cameraVideoPreview").removeAttribute("src");
-  $("cameraVideo").hidden = true;
-  $("cameraRetake").hidden = false;
-  $("cameraUsePhoto").hidden = false;
-  $("cameraCapture").disabled = true;
-  $("cameraUsePhoto").textContent =
-    isVideo ? "Use video" : "Use photo";
-  $("cameraHint").textContent = hint;
-
-  if (isVideo) {
-    $("cameraVideoPreview").src = cameraPreviewUrl;
-  } else {
-    $("cameraImagePreview").src = cameraPreviewUrl;
-  }
-}
-
-function drawRecordingFrame() {
-  if (cameraRecorder?.state !== "recording") return;
-
-  const video = $("cameraVideo");
-  const canvas = $("cameraRecordCanvas");
-
-  if (video.videoWidth && canvas) {
-    const scale = Math.min(1, 1280 / video.videoWidth);
-    const width = Math.round(video.videoWidth * scale);
-    const height = Math.round(video.videoHeight * scale);
-    if (canvas.width !== width) canvas.width = width;
-    if (canvas.height !== height) canvas.height = height;
-
-    const context = canvas.getContext("2d");
-    context.setTransform(1, 0, 0, 1, 0, 0);
-    context.clearRect(0, 0, width, height);
-    context.filter = filters[currentFilter];
-
-    if (cameraFacing === "user") {
-      context.translate(width, 0);
-      context.scale(-1, 1);
-    }
-
-    context.drawImage(video, 0, 0, width, height);
-    context.setTransform(1, 0, 0, 1, 0, 0);
-    context.filter = "none";
-  }
-
-  recordingFrame = requestAnimationFrame(drawRecordingFrame);
-}
-
-function finishVideoRecording() {
-  cancelAnimationFrame(recordingFrame);
-  clearTimeout(recordingTimer);
-  recordingTimer = null;
-
-  if (recordingStream) {
-    recordingStream.getTracks().forEach(track => track.stop());
-    recordingStream = null;
-  }
-
-  const type =
-    cameraRecorder?.mimeType ||
-    recordingChunks.find(chunk => chunk.type)?.type ||
-    "video/webm";
-  const blob = new Blob(recordingChunks, { type });
-  recordingChunks = [];
-  cameraRecorder = null;
-  $("cameraModeToggle").disabled = false;
-  $("cameraFlip").disabled = false;
-  $("cameraGallery").disabled = false;
-
-  if (discardRecording) {
-    discardRecording = false;
-    $("cameraCapture").textContent = "●";
-    return;
-  }
-
-  if (!blob.size) {
-    $("cameraHint").textContent = "Could not record a video. Try again.";
-    $("cameraCapture").textContent = "●";
-    return;
-  }
-
-  showCapturedMedia(blob, blob.type, "Video captured!");
-  $("cameraCapture").textContent = "●";
-}
-
-function startVideoRecording() {
-  if (!window.MediaRecorder || !$("cameraRecordCanvas")?.captureStream) {
-    return notify("Video recording is not supported by this browser.");
-  }
-
-  const canvas = $("cameraRecordCanvas");
-  const video = $("cameraVideo");
-  if (!video.videoWidth) return notify("Camera is not ready.");
-
-  const scale = Math.min(1, 1280 / video.videoWidth);
-  canvas.width = Math.round(video.videoWidth * scale);
-  canvas.height = Math.round(video.videoHeight * scale);
-  const canvasStream = canvas.captureStream(30);
-  cameraStream?.getAudioTracks().forEach(track => {
-    canvasStream.addTrack(track.clone());
-  });
-  recordingStream = canvasStream;
-
-  const supportedTypes = [
-    "video/webm;codecs=vp9",
-    "video/webm;codecs=vp8",
-    "video/webm",
-    "video/mp4"
-  ];
-  const supportedType = typeof MediaRecorder.isTypeSupported === "function"
-    ? supportedTypes.find(type => MediaRecorder.isTypeSupported(type))
-    : "";
-
-  try {
-    cameraRecorder = new MediaRecorder(
-      canvasStream,
-      supportedType ? { mimeType: supportedType } : undefined
-    );
-  } catch (error) {
-    canvasStream.getTracks().forEach(track => track.stop());
-    recordingStream = null;
-    console.error("Video recording error:", error);
-    return notify("Could not start video recording on this device.");
-  }
-
-  recordingChunks = [];
-  cameraRecorder.addEventListener("dataavailable", event => {
-    if (event.data.size) recordingChunks.push(event.data);
-  });
-  cameraRecorder.addEventListener("stop", finishVideoRecording, { once: true });
-  try {
-    cameraRecorder.start();
-  } catch (error) {
-    canvasStream.getTracks().forEach(track => track.stop());
-    recordingStream = null;
-    cameraRecorder = null;
-    console.error("Video recording error:", error);
-    return notify("Could not start video recording on this device.");
-  }
-  $("cameraModeToggle").disabled = true;
-  $("cameraFlip").disabled = true;
-  $("cameraGallery").disabled = true;
-  $("cameraCapture").textContent = "■ Stop";
-  $("cameraHint").textContent = "Recording… tap Stop when you are done.";
-  const maxDuration =
-    cameraDestination === "reel" ? 60_000 :
-    cameraDestination === "snap" ? 10_000 : 15_000;
-  recordingTimer = setTimeout(() => {
-    if (cameraRecorder?.state === "recording") {
-      cameraRecorder.stop();
-      $("cameraHint").textContent = "Maximum clip duration reached.";
-    }
-  }, maxDuration);
-  drawRecordingFrame();
-}
-
 $("cameraCapture")?.addEventListener("click", () => {
-  if (cameraMode === "video") {
-    if (cameraRecorder?.state === "recording") {
-      cameraRecorder.stop();
-    } else {
-      startVideoRecording();
-    }
-    return;
-  }
-
   const video = $("cameraVideo");
   const canvas = $("cameraCanvas");
 
@@ -796,30 +507,31 @@ $("cameraCapture")?.addEventListener("click", () => {
       return notify("Could not capture photo.");
     }
 
-    showCapturedMedia(blob, "image/jpeg", "Photo captured!");
+    capturedBlob = blob;
+
+    $("cameraImagePreview").src =
+      URL.createObjectURL(blob);
+
+    $("cameraImagePreview").style.transform = "none";
+    $("cameraImagePreview").style.filter = "none";
+
+    $("cameraImagePreview").hidden = false;
+    $("cameraVideo").hidden = true;
+    $("cameraRetake").hidden = false;
+    $("cameraUsePhoto").hidden = false;
+
+    $("cameraHint").textContent = "Photo captured!";
 
   }, "image/jpeg", 0.9);
 });
 
 $("cameraRetake")?.addEventListener("click", () => {
   capturedBlob = null;
-  capturedMediaType = "";
-
-  if (cameraPreviewUrl) {
-    URL.revokeObjectURL(cameraPreviewUrl);
-    cameraPreviewUrl = "";
-  }
 
   $("cameraImagePreview").hidden = true;
-  $("cameraVideoPreview").pause();
-  $("cameraVideoPreview").removeAttribute("src");
-  $("cameraVideoPreview").load();
-  $("cameraVideoPreview").hidden = true;
   $("cameraVideo").hidden = false;
   $("cameraRetake").hidden = true;
   $("cameraUsePhoto").hidden = true;
-  $("cameraCapture").disabled = false;
-  $("cameraCapture").textContent = "●";
 
   $("cameraHint").textContent = "Take another photo.";
 });
@@ -833,19 +545,22 @@ $("cameraGalleryInput")?.addEventListener("change", event => {
 
   if (!file) return;
 
-  if (
-    (cameraDestination === "profile" || cameraMode === "photo") &&
-      !file.type.startsWith("image/") ||
-    cameraMode === "video" && !file.type.startsWith("video/")
-  ) {
-    notify(cameraMode === "photo"
-      ? "Choose an image file."
-      : "Choose a video file.");
+  if (!file.type.startsWith("image/")) {
+    notify("Choose an image file.");
     return;
   }
 
-  showCapturedMedia(file, file.type, "Gallery media selected.");
-  event.target.value = "";
+  capturedBlob = file;
+
+  $("cameraImagePreview").src =
+    URL.createObjectURL(file);
+
+  $("cameraImagePreview").hidden = false;
+  $("cameraVideo").hidden = true;
+  $("cameraRetake").hidden = false;
+  $("cameraUsePhoto").hidden = false;
+
+  $("cameraHint").textContent = "Gallery photo selected.";
 });
 
 $("cameraUsePhoto")?.addEventListener("click", async () => {
@@ -855,15 +570,10 @@ $("cameraUsePhoto")?.addEventListener("click", async () => {
   button.disabled = true;
 
   try {
-    const mediaType = capturedMediaType;
-    const isVideo = capturedMediaType.startsWith("video/");
-    const extension = isVideo
-      ? capturedMediaType.split(";")[0].split("/")[1] || "webm"
-      : "jpg";
     const file = new File(
       [capturedBlob],
-      `fun-camera.${extension}`,
-      { type: capturedMediaType }
+      "fun-camera.jpg",
+      { type: "image/jpeg" }
     );
 
     if (cameraDestination === "profile") {
@@ -880,29 +590,13 @@ $("cameraUsePhoto")?.addEventListener("click", async () => {
       return;
     }
 
-    if (cameraDestination === "reel") {
-      const transfer = new DataTransfer();
-      transfer.items.add(file);
-      $("reelFile").files = transfer.files;
-      showMessage("reelMessage", "Video ready. Add a caption and share it.");
-      closeCamera();
-      return;
-    }
-
-    const mediaUrl = isVideo
-      ? await uploadStoredVideo(
-          file,
-          currentUser.uid,
-          cameraDestination === "story" ? "story" : "snap"
-        )
-      : await uploadImage(file);
+    const mediaUrl = await uploadImage(file);
 
     if (cameraDestination === "story") {
       await addDoc(collection(db, "stories"), {
         uid: currentUser.uid,
         author: getName(),
         mediaUrl,
-        mediaType,
         createdAt: serverTimestamp(),
         expiresAt: Timestamp.fromDate(
           new Date(Date.now() + 24 * 60 * 60 * 1000)
@@ -912,13 +606,11 @@ $("cameraUsePhoto")?.addEventListener("click", async () => {
       notify("Story shared!");
 
     } else {
-      $("snapPreview").src = isVideo ? "" : mediaUrl;
-      $("snapVideoPreview").src = isVideo ? mediaUrl : "";
-      $("snapPreview").dataset.mediaUrl = mediaUrl;
-      $("snapPreview").dataset.mediaType = mediaType;
+      $("snapPreview").src = mediaUrl;
       $("snapPreviewWrap").hidden = false;
+      $("snapPreview").dataset.mediaUrl = mediaUrl;
 
-      notify("Snap ready. Choose a friend and send it.");
+      notify("Snap photo ready. Choose a friend and send it.");
     }
 
     closeCamera();
@@ -941,25 +633,22 @@ $("snapFile")?.addEventListener("change", async event => {
   if (!file) return;
 
   try {
-    await setSnapMedia(file);
+    const url = await uploadImage(file);
 
-    notify(file.type.startsWith("video/")
-      ? "Snap video ready!"
-      : "Snap photo ready!");
+    $("snapPreview").src = url;
+    $("snapPreview").dataset.mediaUrl = url;
+    $("snapPreviewWrap").hidden = false;
+
+    notify("Snap photo ready!");
 
   } catch (error) {
     notify(error.message);
-  } finally {
-    event.target.value = "";
   }
 });
 
 $("snapClearBtn")?.addEventListener("click", () => {
   $("snapPreview").src = "";
-  $("snapVideoPreview").pause();
-  $("snapVideoPreview").src = "";
   $("snapPreview").dataset.mediaUrl = "";
-  $("snapPreview").dataset.mediaType = "";
 
   $("snapPreviewWrap").hidden = true;
   $("snapText").value = "";
@@ -1069,8 +758,6 @@ $("sendSnapBtn")?.addEventListener("click", async () => {
       toName: recipientData.name || "FUN User",
       text,
       mediaUrl,
-      mediaType: $("snapPreview")?.dataset.mediaType || "",
-      viewSeconds: Number($("snapViewDuration")?.value) || 5,
       status: "sent",
       createdAt: serverTimestamp(),
       expiresAt: Timestamp.fromDate(
@@ -1080,10 +767,7 @@ $("sendSnapBtn")?.addEventListener("click", async () => {
 
     $("snapText").value = "";
     $("snapPreview").src = "";
-    $("snapVideoPreview").pause();
-    $("snapVideoPreview").src = "";
     $("snapPreview").dataset.mediaUrl = "";
-    $("snapPreview").dataset.mediaType = "";
 
     $("snapPreviewWrap").hidden = true;
     $("snapFile").value = "";
@@ -1186,7 +870,6 @@ async function openReceivedSnap(snap) {
   if (!viewer || !content) return;
 
   try {
-    clearTimeout(snapViewerTimer);
     await updateDoc(
       doc(db, "snaps", snap.id),
       { status: "opened" }
@@ -1196,34 +879,20 @@ async function openReceivedSnap(snap) {
 
     const heading = document.createElement("h3");
 
-    const viewSeconds = Math.min(
-      10,
-      Math.max(3, Number(snap.viewSeconds) || 5)
-    );
     heading.textContent =
-      `Snap from ${snap.fromName || "Friend"} · ${viewSeconds}s`;
+      `Snap from ${snap.fromName || "Friend"}`;
 
     content.appendChild(heading);
 
     if (snap.mediaUrl) {
-      const media = document.createElement(
-        snap.mediaType?.startsWith("video/") ? "video" : "img"
-      );
+      const image = document.createElement("img");
 
-      media.src = snap.mediaUrl;
-      media.style.maxWidth = "100%";
-      media.style.maxHeight = "65vh";
-      media.style.borderRadius = "16px";
+      image.src = snap.mediaUrl;
+      image.alt = "Snap";
+      image.style.maxWidth = "100%";
+      image.style.borderRadius = "16px";
 
-      if (media instanceof HTMLVideoElement) {
-        media.controls = true;
-        media.playsInline = true;
-        media.autoplay = true;
-      } else {
-        media.alt = "Snap";
-      }
-
-      content.appendChild(media);
+      content.appendChild(image);
     }
 
     if (snap.text) {
@@ -1235,23 +904,15 @@ async function openReceivedSnap(snap) {
     }
 
     viewer.hidden = false;
-    snapViewerTimer = setTimeout(closeSnapViewer, viewSeconds * 1000);
 
   } catch (error) {
     notify(error.message);
   }
 }
 
-function closeSnapViewer() {
-  clearTimeout(snapViewerTimer);
-  snapViewerTimer = null;
-  $("snapViewerContent").querySelector("video")?.pause();
-  $("snapViewer").hidden = true;
-  $("snapViewerContent").replaceChildren();
-}
-
 $("snapViewerClose")?.addEventListener("click", () => {
-  closeSnapViewer();
+  $("snapViewer").hidden = true;
+  $("snapViewerContent").innerHTML = "";
 });
 
 // --------------------------------------------------

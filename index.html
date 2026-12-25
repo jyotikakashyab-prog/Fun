@@ -178,9 +178,6 @@
       <h3>Create a reel</h3>
 
       <input id="reelFile" type="file" accept="video/*">
-      <button id="reelCameraBtn" class="secondary-btn" type="button">
-        Record a Reel
-      </button>
 
       <textarea
         id="reelCaption"
@@ -215,7 +212,6 @@
         </div>
 
         <img id="snapPreview" hidden alt="Snap preview">
-        <video id="snapVideoPreview" controls playsinline hidden></video>
 
       </div>
 
@@ -226,23 +222,16 @@
         </button>
 
         <label class="secondary-btn" for="snapFile">
-          Choose photo or video
+          Choose photo
         </label>
 
-        <input id="snapFile" type="file" accept="image/*,video/*" hidden>
+        <input id="snapFile" type="file" accept="image/*" hidden>
 
         <button id="snapClearBtn" class="secondary-btn">
           Clear
         </button>
 
       </div>
-
-      <label for="snapViewDuration">View once for</label>
-      <select id="snapViewDuration">
-        <option value="3">3 seconds</option>
-        <option value="5" selected>5 seconds</option>
-        <option value="10">10 seconds</option>
-      </select>
 
       <select id="snapRecipient">
         <option value="">Choose a friend…</option>
@@ -618,13 +607,8 @@
     <div class="camera-stage">
       <video id="cameraVideo" autoplay playsinline muted></video>
       <img id="cameraImagePreview" hidden alt="Captured photo">
-      <video id="cameraVideoPreview" controls playsinline hidden></video>
       <p id="cameraHint">Allow camera access to begin.</p>
     </div>
-
-    <button id="cameraModeToggle" class="secondary-btn" type="button">
-      Switch to video
-    </button>
 
     <p id="cameraFilterName">ORIGINAL</p>
 
@@ -650,9 +634,8 @@
       <button id="cameraUsePhoto" hidden>Use photo</button>
     </div>
 
-    <input id="cameraGalleryInput" type="file" accept="image/*,video/*" hidden>
+    <input id="cameraGalleryInput" type="file" accept="image/*" hidden>
     <canvas id="cameraCanvas" hidden></canvas>
-    <canvas id="cameraRecordCanvas" hidden></canvas>
 
   </div>
 
@@ -732,7 +715,7 @@ window.addEventListener("unhandledrejection", function(event) {
 <script type="module" src="app.js?v=22"></script>
 <script type="module" src="enhancements.js?v=14"></script>
 <script type="module" src="themes.js?v=5"></script>
-<script type="module" src="features.js?v=7"></script>
+<script type="module" src="features.js?v=6"></script>
 <script type="module" src="social.js?v=6"></script>
 
 </body>

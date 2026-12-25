@@ -47,10 +47,6 @@ const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
-const uploadStoredVideo = async (file, uid, purpose) => {
-  const { uploadVideo } = await import("./videoStorage.js");
-  return uploadVideo(app, file, uid, purpose);
-};
 
 // Keep your existing ImgBB key here.
 // IMPORTANT: Rotate the key if it has been exposed publicly.
@@ -105,8 +101,7 @@ function avatarHTML(user, size = "") {
   }</div>`;
 }
 
-const dateValue = value =>
-  value?.toMillis?.() || (value instanceof Date ? value.getTime() : 0);
+const dateValue = value => value?.toMillis?.() || 0;
 
 function friendlyError(error) {
   return {
@@ -804,12 +799,6 @@ function showStory(list, index) {
 
   if (!story) return closeStory();
 
-  const storyMedia = story.mediaType?.startsWith("video/")
-    ? `<video src="${escapeHTML(story.mediaUrl)}" controls playsinline muted autoplay
-        style="width:100%;max-height:70vh;object-fit:contain;margin:10px 0"></video>`
-    : `<img src="${escapeHTML(story.mediaUrl)}" alt="Story"
-        style="width:100%;max-height:70vh;object-fit:contain;margin:10px 0">`;
-
   viewer.innerHTML = `
     <div class="modal-content" style="text-align:center">
       <strong>${escapeHTML(getUser(story.uid).name)}</strong>
@@ -817,7 +806,11 @@ function showStory(list, index) {
         ${timeAgo(story.createdAt)} · ${index + 1}/${list.length}
       </small>
 
-      ${storyMedia}
+      <img
+        src="${escapeHTML(story.mediaUrl)}"
+        alt="Story"
+        style="width:100%;max-height:70vh;object-fit:contain;margin:10px 0"
+      >
 
       <button class="secondary-btn close">Close</button>
 
@@ -829,19 +822,8 @@ function showStory(list, index) {
 
   viewer.hidden = false;
 
-  const media = viewer.querySelector("img, video");
-
-  media.onclick = () => showStory(list, index + 1);
-  if (media instanceof HTMLVideoElement) {
-    media.onended = () => showStory(list, index + 1);
-    media.onloadedmetadata = () => {
-      clearTimeout(storyTimer);
-      storyTimer = setTimeout(
-        () => showStory(list, index + 1),
-        Math.min(15_000, Math.max(5_000, media.duration * 1000))
-      );
-    };
-  }
+  viewer.querySelector("img").onclick = () =>
+    showStory(list, index + 1);
 
   viewer.querySelector(".close").onclick = closeStory;
 
@@ -850,17 +832,10 @@ function showStory(list, index) {
     await deleteDoc(doc(db, "stories", story.id));
   });
 
-  if (!(media instanceof HTMLVideoElement)) {
-    storyTimer = setTimeout(
-      () => showStory(list, index + 1),
-      5000
-    );
-  } else {
-    storyTimer = setTimeout(
-      () => showStory(list, index + 1),
-      15_000
-    );
-  }
+  storyTimer = setTimeout(
+    () => showStory(list, index + 1),
+    5000
+  );
 }
 
 function renderStories() {
@@ -882,15 +857,11 @@ function renderStories() {
 
   groups.forEach((items, uid) => {
     const button = document.createElement("button");
-    const latest = items.at(-1);
-    const thumbnail = latest.mediaType?.startsWith("video/")
-      ? '<span class="story-video-thumb">▶</span>'
-      : `<img src="${escapeHTML(latest.mediaUrl)}" alt="">`;
 
     button.className = "story-item";
 
     button.innerHTML = `
-      ${thumbnail}
+      <img src="${escapeHTML(items.at(-1).mediaUrl)}" alt="">
       <div>
         ${escapeHTML(uid === currentUser.uid
           ? "You"
@@ -937,16 +908,12 @@ $("storyFile")?.addEventListener("change", async event => {
   try {
     toast("Uploading Story...");
 
-    const isVideo = file.type.startsWith("video/");
-    const mediaUrl = isVideo
-      ? await uploadStoredVideo(file, currentUser.uid, "story")
-      : await uploadImage(file);
+    const mediaUrl = await uploadImage(file);
 
     await addDoc(collection(db, "stories"), {
       uid: currentUser.uid,
       author: currentUser.displayName || "FUN User",
       mediaUrl,
-      mediaType: file.type,
       createdAt: serverTimestamp(),
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
     });
@@ -1421,47 +1388,37 @@ $("backToInbox")?.addEventListener("click", () => {
   loadChats();
 });
 
-// REELS
+// REELS — DIRECT VIDEO LINKS ONLY
 $("publishReelBtn")?.addEventListener("click", async () => {
-  const file = $("reelFile").files[0];
-
-  if (!file) {
+  if ($("reelFile").files[0]) {
     return message(
       "reelMessage",
-      "Choose or record a video for your Reel."
+      "Video upload isn't connected yet. Please use a direct video URL."
     );
   }
 
-  if (!file.type.startsWith("video/")) {
-    return message("reelMessage", "Choose a video file.");
+  const url = prompt("Paste a direct video URL:");
+
+  if (!url || !/^https?:\/\//i.test(url)) {
+    return message("reelMessage", "Enter a valid video URL.");
   }
 
-  const button = $("publishReelBtn");
-  button.disabled = true;
-
   try {
-    message("reelMessage", "Uploading Reel...");
-    const videoUrl = await uploadStoredVideo(file, currentUser.uid, "reel");
-
     await addDoc(collection(db, "reels"), {
       uid: currentUser.uid,
       author: currentUser.displayName || "FUN User",
-      videoUrl,
+      videoUrl: url,
       caption: $("reelCaption").value.trim(),
       createdAt: serverTimestamp()
     });
 
-    $("reelFile").value = "";
     $("reelCaption").value = "";
 
     message("reelMessage", "Reel shared!");
 
     loadReels();
   } catch (error) {
-    console.error("Reel upload failed:", error);
     message("reelMessage", error.message);
-  } finally {
-    button.disabled = false;
   }
 });
 
