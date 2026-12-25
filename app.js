@@ -172,13 +172,16 @@ $("signupBtn")?.addEventListener("click", async () => {
   }
 });
 
-$("loginBtn")?.addEventListener("click", async () => {
+$("googleBtn")?.addEventListener("click", async () => {
   try {
-    message("authMessage", "Logging in...");
-    await signInWithEmailAndPassword(
-      auth, $("authEmail").value.trim(), $("authPassword").value);
-    message("authMessage", "");
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({
+      prompt: "select_account"
+    });
+
+    await signInWithRedirect(auth, provider);
   } catch (error) {
+    console.error("Google sign-in error:", error);
     message("authMessage", friendlyError(error));
   }
 });
