@@ -486,16 +486,16 @@
 <div id="toast" class="toast" role="status"></div>
 
   <script>
-window.addEventListener("error", function(e) {
-  alert("JavaScript error: " + (e.message || e.target.src));
+window.addEventListener("error", function(event) {
+  console.error("Page resource error:", event.message || event.target?.src || event.target);
 }, true);
 
-window.addEventListener("unhandledrejection", function(e) {
-  alert("Promise error: " + e.reason);
+window.addEventListener("unhandledrejection", function(event) {
+  console.error("Unhandled promise rejection:", event.reason);
 });
   </script>
 <script type="module" src="app.js?v=16"></script>
-<script type="module" src="enhancements.js?v=8"></script>
+<script type="module" src="enhancements.js?v=9"></script>
 <script type="module" src="themes.js?v=3"></script>
 <script type="module" src="features.js?v=4"></script>
 <script type="module" src="social.js?v=1"></script>
