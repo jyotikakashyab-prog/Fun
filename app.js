@@ -1146,6 +1146,7 @@ async function loadChats() {
         const button = document.createElement("button");
 
         button.className = "user-item chat-inbox-item";
+        button.dataset.chat = id;
 
         const preview = last
           ? (last.uid === currentUser.uid ? "You: " : "") + last.text
