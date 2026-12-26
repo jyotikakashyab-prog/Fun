@@ -1,13 +1,9 @@
 {
-  "name": "FUN Social",
+  "name": "FUN Cosy Social",
   "short_name": "FUN",
-  "start_url": "/Fun/",
-  "scope": "/Fun/",
+  "start_url": "./",
   "display": "standalone",
-  "background_color": "#f4efff",
-  "theme_color": "#7450c7",
-  "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
-  ]
+  "background_color": "#140d22",
+  "theme_color": "#140d22",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }
