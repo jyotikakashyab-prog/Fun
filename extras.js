@@ -51,7 +51,19 @@ const stickers = {
   angry: ["😤", "hmph!", "shake"], sleepy: ["😴", "good night", "float"],
   party: ["🥳", "yayyy", "bounce"], hug: ["🤗", "big hug", "beat"],
   sorry: ["🥹", "sorry", ""], ok: ["😎", "okayy", ""],
-  cat: ["🐱", "meow", "bounce"], star: ["🌟", "you're a star", "spin"]
+  cat: ["🐱", "meow", "bounce"], star: ["🌟", "you're a star", "spin"],
+    kiss: ["😘", "mwah", "beat"], cry: ["😭", "noooo", "shake"],
+  shy: ["🫣", "shyy", "float"], wow: ["🤩", "wowww", "bounce"],
+  think: ["🤔", "hmm...", ""], fire: ["🔥", "too good", "beat"],
+  gn: ["🌙", "sweet dreams", "float"], gm: ["🌞", "good morning", "spin"],
+  food: ["🍕", "hungry!", "shake"], tea: ["☕", "chai time", "float"],
+  bday: ["🎂", "happy birthday", "bounce"], gift: ["🎁", "for you", "shake"],
+  dog: ["🐶", "woof", "wave"], panda: ["🐼", "lazy day", "float"],
+  bunny: ["🐰", "cutie", "bounce"], frog: ["🐸", "ribbit", "bounce"],
+  flower: ["🌷", "for you", "wave"], heart: ["💖", "my fav", "beat"],
+  bye: ["🙋", "byee", "wave"], clap: ["👏", "proud of you", "shake"],
+  dance: ["💃", "party time", "wave"], bored: ["🥱", "so bored", ""],
+  oops: ["🙈", "oops", ""], king: ["👑", "royalty", "float"]
 };
 const art = id => {
   const [emoji, text, motion] = stickers[id];
