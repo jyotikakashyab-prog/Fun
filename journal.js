@@ -163,3 +163,143 @@ document.addEventListener("click", e => {
   home();
   modal.hidden = false;
 }, true);
+// ---------- ADVANCED JOURNAL ----------
+import { reauthenticateWithCredential, EmailAuthProvider }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const basePage = page, baseHome = home, baseWrite = write;
+let unlocked = false;
+new MutationObserver(() => { if (modal.hidden) unlocked = false; })
+  .observe(modal, { attributes: true, attributeFilter: ["hidden"] });
+const pinKey = () => key + ":pin";
+const draftKey = () => key + ":draft";
+
+page = function (e) {
+  const card = basePage(e);
+  card.append(
+    button(e.fav ? "⭐ Favourite" : "☆ Favourite", () => { e.fav = !e.fav; save(); home(); }, "text-btn"),
+    button("✏️ Edit", () => {
+      const title = make("input"), text = make("textarea"), mood = menu(Object.keys(moods));
+      title.value = e.title || "";
+      text.value = e.text;
+      text.style.minHeight = "220px";
+      mood.value = e.mood;
+      box.replaceChildren(make("h2", "", "Edit page"), title, mood, text,
+        button("Save changes", () => {
+          Object.assign(e, { title: title.value.trim(), text: text.value.trim(), mood: mood.value });
+          if (save()) home();
+        }, "primary-btn"),
+        button("Cancel", home));
+    }, "text-btn"));
+  return card;
+};
+
+function lockScreen() {
+  const pin = make("input");
+  pin.type = "password";
+  pin.inputMode = "numeric";
+  pin.placeholder = "Enter PIN";
+  box.replaceChildren(make("h2", "", "🔒 Journal locked"), pin,
+    button("Open", () => {
+      if (pin.value !== localStorage.getItem(pinKey())) return alert("Wrong PIN.");
+      unlocked = true;
+      home();
+    }, "primary-btn"),
+    button("Forgot PIN", async () => {
+      const password = prompt("Enter your FUN account password to remove the PIN:");
+      if (!password) return;
+      try {
+        await reauthenticateWithCredential(auth.currentUser,
+          EmailAuthProvider.credential(auth.currentUser.email, password));
+        localStorage.removeItem(pinKey());
+        home();
+      } catch { alert("Wrong password."); }
+    }, "text-btn"),
+    button("Close", () => modal.hidden = true));
+}
+
+home = function () {
+  if (localStorage.getItem(pinKey()) && !unlocked) return lockScreen();
+  const draft = JSON.parse(localStorage.getItem(draftKey()) || "null");
+  if (draft && entries[0]?.text === draft.text.trim()) localStorage.removeItem(draftKey());
+  baseHome();
+  const search = box.querySelector('input[placeholder^="🔍"]');
+  const find = value => { search.value = value; search.dispatchEvent(new Event("input")); };
+  const panel = make("div", "appearance-card");
+
+  const words = entries.reduce((n, e) => n + e.text.split(/\s+/).filter(Boolean).length, 0);
+  panel.append(make("h3", "", "📊 Insights"), make("p", "", `${words} words written`));
+  for (const [mood, color] of Object.entries(moods)) {
+    const count = entries.filter(e => e.mood === mood).length;
+    if (!count) continue;
+    const bar = make("div", "", `${mood} · ${count}`);
+    bar.style.cssText = `background:${color};color:#222;border-radius:12px;padding:3px 10px;margin:4px 0;` +
+      `width:${Math.max(35, count / entries.length * 100)}%`;
+    bar.onclick = () => find(mood);
+    panel.append(bar);
+  }
+  const tags = [...new Set(entries.flatMap(e => e.text.match(/#[\p{L}\p{N}_]+/gu) || []))];
+  tags.slice(0, 12).forEach(tag => panel.append(button(tag, () => find(tag), "text-btn")));
+
+  const today = new Date();
+  const memories = entries.filter(e => {
+    if (!e.at) return false;
+    const d = new Date(e.at);
+    return d.getDate() === today.getDate() && d.getFullYear() < today.getFullYear()
+      && d.getMonth() === today.getMonth();
+  });
+
+  const restore = make("input");
+  restore.type = "file";
+  restore.accept = ".json,application/json";
+  restore.hidden = true;
+  restore.onchange = async () => {
+    try {
+      const list = JSON.parse(await restore.files[0].text());
+      const known = new Set(entries.map(e => e.date + e.text));
+      const added = list.filter(e => typeof e.text === "string" && typeof e.mood === "string"
+        && !known.has(e.date + e.text));
+      entries.push(...added);
+      if (save()) { alert(`Restored ${added.length} page(s).`); home(); }
+    } catch { alert("That isn't a journal backup file."); }
+  };
+
+  panel.append(
+    button("⭐ Favourites only", () => {
+      find("");
+      search.nextSibling.replaceChildren(...entries.filter(e => e.fav).map(page));
+    }),
+    button("🔒 Set or remove PIN", () => {
+      const pin = prompt("New PIN (leave empty to remove):");
+      if (pin === null) return;
+      if (pin) localStorage.setItem(pinKey(), pin);
+      else localStorage.removeItem(pinKey());
+      unlocked = true;
+    }),
+    button("⬆ Restore backup", () => restore.click()), restore);
+  search.before(...(memories.length ? [make("h3", "", "🕰 On this day"), ...memories.map(page)] : []), panel);
+};
+
+write = function () {
+  baseWrite();
+  const text = box.querySelector("textarea");
+  const title = box.querySelector('input[placeholder="Title of this page"]');
+  const draft = JSON.parse(localStorage.getItem(draftKey()) || "null");
+  if (draft) { text.value = draft.text; title.value = draft.title; }
+  const keep = () => localStorage.setItem(draftKey(),
+    JSON.stringify({ text: text.value, title: title.value }));
+  text.addEventListener("input", keep);
+  title.addEventListener("input", keep);
+
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (Speech) text.after(button("🎙 Speak to write", () => {
+    const listener = new Speech();
+    listener.lang = navigator.language;
+    listener.onresult = e => {
+      text.value += (text.value ? " " : "") + e.results[0][0].transcript;
+      keep();
+    };
+    listener.onerror = () => alert("Couldn't hear you. Allow the microphone and try again.");
+    listener.start();
+  }));
+};
