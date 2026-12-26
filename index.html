@@ -13,6 +13,30 @@
   <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
+  <div id="splash">
+  <div class="bloom">🌱</div>
+  <h1>FUN<span>.</span></h1>
+  <p>your little garden of friends</p>
+</div>
+
+<style>
+  #splash{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;color:#fff;font-family:'Playfair Display',serif;
+    background:radial-gradient(circle at 50% 40%,#4b2a63,#140d22 70%);transition:opacity .5s}
+  #splash .bloom{font-size:90px;animation:grow 1.2s ease-in-out infinite alternate}
+  #splash h1{margin:10px 0 0;font-size:56px;color:#fff!important}
+  #splash h1 span{color:#ff82bd}
+  #splash p{margin:6px;font-style:italic;color:#e9dcff!important}
+  #splash.gone{opacity:0;pointer-events:none}
+  @keyframes grow{from{transform:scale(.7) rotate(-8deg)}to{transform:scale(1.15) rotate(8deg)}}
+
+  #authScreen#authScreen .auth-card{background:transparent!important;border:0!important;
+    box-shadow:none!important;padding:10px}
+  #authScreen .auth-logo{font-size:64px;margin:0}
+  #authScreen .auth-logo::before{content:"🌷";display:block;font-size:70px}
+  #authScreen#authScreen input{border-radius:30px!important;padding:16px 22px}
+  #authScreen#authScreen button:not(.text-btn){border-radius:30px}
+                                    </style>
 
 <header class="topbar">
   <a class="brand" href="#" id="brandHome">FUN<span>.</span></a>
@@ -23,7 +47,7 @@
   </div>
 </header>
 
-<section id="authScreen" class="auth-screen">
+<section id="authScreen" class="auth-screen" hidden>
   <div class="auth-card">
     <h1 class="auth-logo">FUN<span>.</span></h1>
     <p>Share your world. Feel the moment.</p>
@@ -296,5 +320,23 @@
   <script type="module" src="effects.js?v=1"></script>
   <script type="module" src="special.js?v=1"></script>
   <script type="module" src="reels.js?v=1"></script>
+  <script type="module">
+  import { getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+  const splash = document.getElementById("splash");
+  const flower = splash.querySelector(".bloom");
+
+  onAuthStateChanged(getAuth(getApp()), () => {
+    flower.textContent = "🌷";
+    setTimeout(() => splash.classList.add("gone"), 700);
+  });
+
+  // Never stay stuck on a bad connection
+  setTimeout(() => {
+    if (splash.classList.contains("gone")) return;
+    splash.querySelector("p").textContent = "Check your internet, then refresh.";
+  }, 8000);
+  </script>
 </body>
 </html>
