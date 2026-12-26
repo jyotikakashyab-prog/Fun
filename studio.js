@@ -227,3 +227,63 @@ document.head.append(style);
 apply();
 if (font) useFont(font);
 draw();
+// ---------- PREVIOUS THEMES + TAP-TO-OPEN SECTIONS ----------
+const baseApply = apply, baseDraw = draw, opened = new Set();
+
+apply = function () {
+  baseApply();
+  if (current?.type !== "classic") return;
+  const t = (window.funThemes || []).find(x => x[0] === current.name);
+  if (t) ["--bg", "--card", "--text", "--accent", "--on"]
+    .forEach((v, i) => root.setProperty(v, t[i + 1]));
+};
+
+const kind = t => {
+  if (t[1].startsWith("linear")) return "🌈 Gradient themes";
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(t[1].slice(i, i + 2), 16));
+  return r + g + b < 300 ? "🌙 Dark themes" : "☀️ Light themes";
+};
+
+draw = function () {
+  baseDraw();
+
+  // Turn every heading into a section you tap to open
+  [...studio.querySelectorAll(":scope > h4")].forEach(heading => {
+    const section = make("details"), title = heading.textContent;
+    section.open = opened.has(title);
+    section.append(make("summary", "", title));
+    while (heading.nextSibling && heading.nextSibling.nodeName !== "H4")
+      section.append(heading.nextSibling);
+    section.ontoggle = () => section.open ? opened.add(title) : opened.delete(title);
+    heading.replaceWith(section);
+  });
+
+  // Add the previous themes
+  const groups = {};
+  (window.funThemes || []).forEach(t => (groups[kind(t)] ||= []).push(t));
+  Object.entries(groups).reverse().forEach(([title, list]) => {
+    const section = make("details"), grid = make("div", "tiles classic");
+    section.open = opened.has(title);
+    section.append(make("summary", "", `${title} (${list.length})`), grid);
+    section.ontoggle = () => section.open ? opened.add(title) : opened.delete(title);
+    list.forEach(t => {
+      const tile = button(t[0], () => choose({ type: "classic", name: t[0] }),
+        "tile" + (current?.name === t[0] ? " on" : ""));
+      tile.style.cssText = `background:${t[1]};color:${t[3]};border-bottom:7px solid ${t[4]}`;
+      grid.append(tile);
+    });
+    studio.children[0].after(section);
+  });
+};
+
+const sectionStyle = make("style");
+sectionStyle.textContent = `
+  .appearance-card details{margin:8px 0;border-radius:18px;background:#8882;padding:4px 12px}
+  .appearance-card summary{padding:12px 2px;font-weight:700;cursor:pointer}
+  .tiles.classic{grid-template-columns:repeat(3,1fr)}
+  .tiles.classic .tile{height:58px;text-shadow:none;font-size:13px}
+`;
+document.head.append(sectionStyle);
+
+apply();
+draw();
