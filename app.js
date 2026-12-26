@@ -499,6 +499,7 @@ async function loadComments(postId, card) {
       const p = document.createElement("p");
 
       p.dataset.uid = comment.uid;
+      p.dataset.path = d.ref.path;
       p.textContent =
         `${getUser(comment.uid).name || comment.name}: ${comment.text} `;
 
