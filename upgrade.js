@@ -200,3 +200,38 @@ onAuthStateChanged(auth, async user => {
   sync("followingId", "followerId", "followers");
   sync("followerId", "followingId", "following");
 });
+// SWITCH ACCOUNT (saves emails only, never passwords)
+const savedAccounts = () => {
+  try { return JSON.parse(localStorage.getItem("funAccounts")) || []; }
+  catch { return []; }
+};
+const storeAccounts = list => localStorage.setItem("funAccounts", JSON.stringify(list));
+
+async function switchTo(email) {
+  sessionStorage.setItem("funSwitchEmail", email);
+  stopSync();
+  await signOut(auth);
+  location.reload();
+}
+
+const switchCard = make("div", "", "appearance-card");
+$("settingsPage").append(switchCard);
+
+onAuthStateChanged(auth, user => {
+  if (!user) return;
+  const others = savedAccounts().filter(e => e !== user.email);
+  storeAccounts([user.email, ...others].slice(0, 5));
+
+  switchCard.replaceChildren(
+    make("h3", "Switch account"),
+    make("p", "Signed in as " + user.email),
+    ...others.map(email => button(email, () => switchTo(email))),
+    button("＋ Add another account", () => switchTo(""), "primary-btn")
+  );
+});
+
+const nextEmail = sessionStorage.getItem("funSwitchEmail");
+if (nextEmail) {
+  $("authEmail").value = nextEmail;
+  sessionStorage.removeItem("funSwitchEmail");
+}
