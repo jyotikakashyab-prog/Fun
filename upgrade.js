@@ -475,3 +475,65 @@ seenWatcher.observe($("chatWindow"), { attributes: true, attributeFilter: ["hidd
 seenWatcher.observe($("messagesPage"), { attributes: true, attributeFilter: ["hidden"] });
 document.addEventListener("visibilitychange", () => watchSeen().catch(console.error));
 onAuthStateChanged(auth, () => watchSeen().catch(console.error));
+// ---------- EXPLORE: ONE PER ROW WITH FOLLOW ----------
+let exFollowing = new Set(), exRequested = new Map(), exStops = [];
+
+function paintExplore() {
+  $("exploreGrid").querySelectorAll(".user-item[data-person]").forEach(item => {
+    const id = item.dataset.person;
+    let b = item.querySelector(".explore-follow");
+    if (!b) {
+      b = button("", async () => {
+        const user = auth.currentUser;
+        b.disabled = true;
+        try {
+          if (exFollowing.has(id) || exRequested.has(id)) {
+            if (!confirm("Unfollow or cancel request?")) return;
+            if (exFollowing.has(id)) await deleteDoc(doc(db, "follows", `${user.uid}_${id}`));
+            for (const ref of exRequested.get(id) || []) await deleteDoc(ref);
+          } else {
+            await setDoc(doc(collection(db, "friendRequests")), {
+              from: user.uid, fromName: user.displayName || "FUN User",
+              to: id, status: "pending", createdAt: serverTimestamp()
+            });
+          }
+        } finally { b.disabled = false; }
+      }, "primary-btn explore-follow");
+      const run = b.onclick;
+      b.onclick = e => { e.stopPropagation(); run(e); };
+      item.append(b);
+    }
+    const text = exFollowing.has(id) ? "Following" : exRequested.has(id) ? "Requested" : "Follow";
+    if (b.textContent !== text) b.textContent = text;
+  });
+}
+new MutationObserver(paintExplore).observe($("exploreGrid"), { childList: true });
+
+onAuthStateChanged(auth, user => {
+  exStops.forEach(stop => stop());
+  exStops = [];
+  if (!user) return;
+  exStops = [
+    onSnapshot(query(collection(db, "follows"), where("followerId", "==", user.uid)), s => {
+      exFollowing = new Set(s.docs.map(d => d.data().followingId));
+      paintExplore();
+    }),
+    onSnapshot(query(collection(db, "friendRequests"), where("from", "==", user.uid)), s => {
+      exRequested = new Map();
+      s.docs.filter(d => d.data().status === "pending").forEach(d => {
+        const to = d.data().to;
+        exRequested.set(to, [...(exRequested.get(to) || []), d.ref]);
+      });
+      paintExplore();
+    })
+  ];
+});
+
+const exStyle = make("style");
+exStyle.textContent = `
+  #exploreGrid#exploreGrid{grid-template-columns:1fr}
+  #exploreGrid .user-item{flex-direction:row!important;text-align:left!important}
+  #exploreGrid .user-item>div:not(.avatar){flex:1;width:auto!important;min-width:0}
+  #exploreGrid .explore-follow{flex-shrink:0;padding:9px 16px;border-radius:30px}
+`;
+document.head.append(exStyle);
