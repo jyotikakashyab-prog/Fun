@@ -149,3 +149,23 @@ new MutationObserver(() => {
       .catch(console.error);
   });
 }).observe($("feed"), { childList: true, subtree: true });
+// ---------- DOUBLE TAP A NOTE TO LIKE ----------
+let tappedNote = null, tappedAt = 0;
+$("notesList").addEventListener("click", e => {
+  const card = e.target.closest(".note-card");
+  if (!card || e.target.closest("button,.note-author")) return;
+  const twice = card === tappedNote && Date.now() - tappedAt < 350;
+  tappedNote = twice ? null : card;
+  tappedAt = Date.now();
+  if (!twice) return;
+
+  const like = [...card.querySelectorAll("button")].find(b => /🤍|❤️/.test(b.textContent));
+  if (!like) return;
+  if (!like.textContent.includes("❤️")) like.click();
+
+  const heart = make("div", "pop", "❤️");
+  heart.style.left = e.clientX - 40 + "px";
+  heart.style.top = e.clientY - 55 + "px";
+  document.body.append(heart);
+  setTimeout(() => heart.remove(), 800);
+});
