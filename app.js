@@ -1236,6 +1236,7 @@ function loadChatMessages() {
         const mine = msg.uid === currentUser.uid;
 
         const item = document.createElement("div");
+        item.dataset.id = d.id;
 
         item.className =
           "chat-message " + (mine ? "mine" : "theirs");
