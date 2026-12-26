@@ -18,7 +18,10 @@ const colours = {
   "💜 Lavender": "#eee5ff,#d9c5ff,#49316d", "🌸 Sakura": "#ffe4ef,#ffc5dd,#783b57",
   "🍑 Peach": "#ffeadb,#ffd0b3,#77452e", "🌊 Ocean": "#d0f4ff,#a5d8ff,#1c4966",
   "🍃 Mint": "#dcf8ed,#b8ead6,#285c49", "🌅 Sunset": "#ffd8a8,#faa2c1,#5c2340",
-  "🌌 Galaxy": "#2b1a55,#0f0c29,#ffffff", "🌙 Midnight": "#343044,#171522,#ffffff"
+  "🌌 Galaxy": "#2b1a55,#0f0c29,#ffffff", "🌙 Midnight": "#343044,#171522,#ffffff,
+      "🍓 Berry": "#ffc9c9,#f783ac,#5c0f2e", "🍋 Lemon": "#fff9db,#ffe066,#5c4a00",
+  "🫧 Bubble": "#e5dbff,#c5f6fa,#2b2a6b", "🍫 Cocoa": "#8a5a3b,#4a2c1d,#ffffff",
+  "🌿 Forest": "#2b5d3a,#132a1a,#ffffff", "❤️ Ruby": "#c92a2a,#5c0a0a,#ffffff"
 };
 
 const menu = (label, list) => {
