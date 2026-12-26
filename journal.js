@@ -303,3 +303,15 @@ write = function () {
     listener.start();
   }));
 };
+// ---------- BACK ARROW ON EVERY JOURNAL SCREEN ----------
+function addBack() {
+  if (box.querySelector(".journal-back")) return;
+  const back = button("← Back", () => {
+    const title = box.querySelector("h2")?.textContent || "";
+    if (title.includes("My Journal") || title.includes("locked")) modal.hidden = true;
+    else home();
+  }, "secondary-btn journal-back");
+  back.style.cssText = "position:sticky;top:0;z-index:5;margin-bottom:8px";
+  box.prepend(back);
+}
+new MutationObserver(addBack).observe(box, { childList: true });
