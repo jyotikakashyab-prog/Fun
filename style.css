@@ -1308,3 +1308,24 @@ select:focus-visible {
     transition-duration: .01ms !important;
   }
 }
+/* Keep long names inside their cards */
+html, body { overflow-x: hidden; max-width: 100%; }
+
+.explore-grid .user-item {
+  flex-direction: column;
+  text-align: center;
+  min-width: 0;
+}
+
+.explore-grid .user-item > div:not(.avatar) {
+  width: 100%;
+  min-width: 0;
+}
+
+.explore-grid .user-item strong,
+.explore-grid .user-item small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
