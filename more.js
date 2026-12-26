@@ -159,3 +159,46 @@ style.textContent = `
   #reelsPage .reel-card{border-radius:24px;margin-bottom:8px}
 `;
 document.head.append(style);
+
+// ---------- CHANGE PASSWORD IN SETTINGS ----------
+import { updatePassword, reauthenticateWithCredential, EmailAuthProvider, updateCurrentUser }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+const passwordBox = make("div");
+const fields = ["Current password", "New password", "Type new password again"].map(text => {
+  const field = make("input");
+  field.type = "password";
+  field.placeholder = text;
+  return field;
+});
+const note = make("p", "message");
+
+const change = button("Change password", async () => {
+  const [oldPass, newPass, again] = fields.map(f => f.value);
+  const user = auth.currentUser;
+  if (!oldPass || !newPass) return note.textContent = "Fill in all boxes.";
+  if (newPass.length < 6) return note.textContent = "Use at least 6 characters.";
+  if (newPass !== again) return note.textContent = "New passwords don't match.";
+  change.disabled = true;
+  note.textContent = "Changing...";
+  try {
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, oldPass));
+    await updatePassword(user, newPass);
+    // Keep one-tap account switching working
+    const slot = getApps().find(a => a.name === "acc_" + user.uid);
+    if (slot) await updateCurrentUser(getAuth(slot), user);
+    fields.forEach(f => f.value = "");
+    note.textContent = "Password changed ✅";
+  } catch (e) {
+    note.textContent = e.code === "auth/invalid-credential"
+      ? "Current password is wrong." : e.message;
+  }
+  change.disabled = false;
+}, "primary-btn");
+
+passwordBox.append(...fields, change, note);
+const resetButton = $("resetPasswordBtn");
+resetButton.before(passwordBox);
+resetButton.textContent = "Forgot current password? Email me a link";
+resetButton.className = "text-btn";
