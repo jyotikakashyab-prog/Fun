@@ -537,3 +537,63 @@ exStyle.textContent = `
   #exploreGrid .explore-follow{flex-shrink:0;padding:9px 16px;border-radius:30px}
 `;
 document.head.append(exStyle);
+// ---------- PROFILE VIEWS WINDOW ----------
+$("profileViews").hidden = true;
+$("profileViews").previousElementSibling.hidden = true;
+
+const viewsModal = make("div", "", "modal"), viewsBox = make("div", "", "modal-content");
+viewsModal.hidden = true;
+viewsModal.append(viewsBox);
+viewsModal.onclick = e => { if (e.target === viewsModal) viewsModal.hidden = true; };
+document.body.append(viewsModal);
+
+const when = date => {
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(date).setHours(0, 0, 0, 0)) / 86400000);
+  const day = days === 0 ? "Today" : days === 1 ? "Yesterday"
+    : date.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+  return `${day}, ${date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+};
+
+async function openViews() {
+  const back = button("← Back", () => viewsModal.hidden = true);
+  viewsBox.replaceChildren(back, make("h2", "👀 Profile views"), make("p", "Loading…"));
+  viewsModal.hidden = false;
+
+  const snap = await getDocs(collection(db, "profileViews", me.uid, "viewers"));
+  const list = [];
+  for (const d of snap.docs) {
+    const user = await userData(d.id);
+    const { count = 0, times = [] } = d.data();
+    if (user && times.length)
+      list.push({ id: d.id, user, count, last: Math.max(...times.map(t => t.toMillis())) });
+  }
+  list.sort((a, b) => b.last - a.last);
+
+  const rows = list.map(({ id, user, count, last }) => {
+    const row = make("div", "", "user-item");
+    row.dataset.uid = id;
+    row.style.marginBottom = "10px";
+    const avatar = make("div", (user.name || "F")[0], "avatar");
+    if (user.photoURL) {
+      const img = make("img");
+      img.src = user.photoURL;
+      avatar.replaceChildren(img);
+    }
+    const info = make("div");
+    info.style.cssText = "flex:1;min-width:0";
+    info.append(make("strong", user.name || "FUN User"), make("br"),
+      make("small", "Last viewed: " + when(new Date(last))));
+    const badge = make("strong", `${count}×`);
+    badge.style.cssText = "background:var(--accent);color:var(--on);border-radius:20px;padding:4px 10px";
+    row.append(avatar, info, badge);
+    return row;
+  });
+
+  const total = list.reduce((sum, v) => sum + v.count, 0);
+  viewsBox.replaceChildren(back, make("h2", "👀 Profile views"),
+    make("p", `${list.length} people · ${total} views`),
+    ...(rows.length ? rows : [make("p", "No views yet.")]));
+}
+
+$("editProfileBtn").parentElement.after(
+  button("👀 Who viewed my profile", openViews, "primary-btn"));
