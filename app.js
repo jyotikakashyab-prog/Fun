@@ -874,6 +874,7 @@ function renderExplore(search = $("userSearch")?.value || "") {
   grid.replaceChildren(
     ...matchPeople(search).map(user => {
       const item = userRow(user, "div");
+      item.dataset.person = user.uid;
 
       item.onclick = () => openOtherProfile(user);
 
