@@ -943,10 +943,12 @@ const findBy = (name, field, value) =>
   );
 
 async function showStats(uid, prefix) {
+  const locked = () => ({ size: "🔒" });
+
   const [mine, followers, following] = await Promise.all([
     findBy("posts", "uid", uid),
-    findBy("follows", "followingId", uid),
-    findBy("follows", "followerId", uid)
+    getDocs(collection(db, "users", uid, "followers")).catch(locked),
+    getDocs(collection(db, "users", uid, "following")).catch(locked)
   ]);
 
   const id = name =>
@@ -1189,6 +1191,7 @@ async function openChat(user, chatId = null) {
 
     currentChatId = chatId;
     currentChatUser = user;
+    $("chatWindow").dataset.uid = user.uid;
 
     $("chatHeader").innerHTML =
       `${avatarHTML(user)}<strong>${escapeHTML(user.name)}</strong>`;
