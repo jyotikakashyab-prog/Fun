@@ -1,0 +1,229 @@
+const $ = id => document.getElementById(id);
+const make = (tag, cls = "", text = "") =>
+  Object.assign(document.createElement(tag), { className: cls, textContent: text });
+const button = (text, fn, cls = "") => {
+  const b = make("button", cls, text);
+  b.type = "button";
+  b.onclick = fn;
+  return b;
+};
+
+// name: [colours, accent, dark?, particle, movement]
+const themes = {
+  "Aurora Waves": ["#03121f,#0f5e56,#3a1f6b,#03121f", "#5cffc9", 1, "✦", "twinkle"],
+  "Firefly Forest": ["#06140d,#14361f,#2b4a22,#06140d", "#ffe066", 1, "●", "wander"],
+  "Meteor Night": ["#03030d,#14143a,#2a1450,#03030d", "#a78bfa", 1, "☄️", "meteor"],
+  "Sakura Storm": ["#ffe0ec,#fff5f8,#ffcfe0,#ffe0ec", "#c2255c", 0, "🌸", "fall"],
+  "Deep Sea": ["#021a33,#064e6e,#0a7d86,#021a33", "#66d9e8", 1, "🫧", "rise"],
+  "Rainy Window": ["#111c2b,#34495e,#526d82,#111c2b", "#91c8ff", 1, "|", "rain"],
+  "Love Fever": ["#3b0a2a,#a61e4d,#e64980,#3b0a2a", "#ffc9de", 1, "💗", "rise"],
+  "Sunset Drive": ["#2b1055,#d53369,#ff9a44,#2b1055", "#ffe29a", 1, "✨", "twinkle"],
+  "Cotton Dream": ["#d0ebff,#ffdeeb,#e5dbff,#d0ebff", "#7048e8", 0, "☁️", "drift"],
+  "Lantern Festival": ["#160b1f,#4a1942,#893168,#160b1f", "#ffb347", 1, "🏮", "rise"],
+  "Winter Hush": ["#dbefff,#f8fbff,#c5defa,#dbefff", "#1c6dbd", 0, "❄️", "fall"],
+  "Butterfly Meadow": ["#e9fac8,#c3fae8,#fff3bf,#e9fac8", "#2b8a3e", 0, "🦋", "wander"],
+  "Ember Glow": ["#120503,#4a1304,#8a2b06,#120503", "#ff922b", 1, "●", "rise"],
+  "Party Pop": ["#240046,#5a189a,#ff006e,#240046", "#ffd60a", 1, "🎊", "fall"]
+};
+const fonts = ["DM Sans", "Press Start 2P", "VT323", "UnifrakturCook", "MedievalSharp",
+  "Special Elite", "Orbitron", "Audiowide", "Creepster", "Rubik Glitch", "Rubik Bubbles",
+  "Bungee Shade", "Monoton", "Permanent Marker", "Rock Salt", "Cinzel Decorative", "Italiana",
+  "Bangers", "Luckiest Guy", "Shadows Into Light", "Great Vibes", "Pacifico",
+  "Playfair Display", "Silkscreen"];
+
+const link = make("link");
+link.rel = "stylesheet";
+link.href = "https://fonts.googleapis.com/css2?" +
+  fonts.map(f => "family=" + encodeURIComponent(f)).join("&") + "&display=swap";
+document.head.append(link);
+
+const read = (key, fallback) => {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+};
+const write = (key, value) => {
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+  catch { alert("Storage is full. Delete a picture theme."); return false; }
+};
+let photos = read("funPhotos", []), current = read("funStudio", null);
+let font = read("funStudioFont", null);
+
+const stage = make("div");
+stage.id = "studioBg";
+document.body.prepend(stage);
+const root = document.documentElement.style;
+
+function particles(emoji, motion, colour) {
+  return Array.from({ length: motion === "rain" ? 40 : 18 }, (_, i) => {
+    const s = make("span", motion, emoji);
+    s.style.cssText = `left:${(i * 37 + 3) % 100}%;top:${(i * 61) % 95}%;color:${colour};` +
+      `font-size:${10 + i % 4 * 5}px;animation-delay:-${i * 1.3}s;` +
+      `animation-duration:${motion === "rain" ? 1 + i % 3 * .3 : 7 + i % 5 * 2}s`;
+    return s;
+  });
+}
+
+function colours(dark, accent) {
+  root.setProperty("--card", dark ? "#ffffff1f" : "#ffffffb8");
+  root.setProperty("--text", dark ? "#ffffff" : "#2a2238");
+  root.setProperty("--accent", accent);
+  root.setProperty("--on", dark ? "#161022" : "#ffffff");
+}
+
+function apply() {
+  if (!current) return;
+  stage.replaceChildren();
+  root.setProperty("--bg", "transparent");
+  if (current.type === "anim" && themes[current.name]) {
+    const [bg, accent, dark, emoji, motion] = themes[current.name];
+    colours(dark, accent);
+    const sky = make("div", "flow");
+    sky.style.backgroundImage = `linear-gradient(135deg,${bg})`;
+    stage.append(sky, ...particles(emoji, motion, accent));
+  }
+  const p = current.type === "photo" && photos.find(x => x.id === current.id);
+  if (p) {
+    colours(p.dark, p.accent);
+    const img = make("div", "picture");
+    img.style.cssText = `background:url(${p.url}) ${p.x}% ${p.y}%/cover;` +
+      `transform:scale(${p.zoom});filter:blur(${p.blur}px)`;
+    const shade = make("div", "picture");
+    shade.style.background = p.dark ? `rgba(0,0,0,${p.dim})` : `rgba(255,255,255,${p.dim})`;
+    stage.append(img, shade);
+    const fx = themes[p.effect];
+    if (fx) stage.append(...particles(fx[3], fx[4], p.accent));
+  }
+}
+const choose = value => { current = value; write("funStudio", current); apply(); draw(); };
+
+function useFont(name) {
+  font = name;
+  write("funStudioFont", name);
+  root.setProperty("--look-font", `"${name}"`);
+  draw();
+}
+
+async function addPhoto(file) {
+  if (photos.length >= 5) return alert("Delete a picture first. The limit is 5.");
+  try {
+    const image = await createImageBitmap(file);
+    const scale = Math.min(1, 1100 / Math.max(image.width, image.height));
+    const canvas = make("canvas");
+    canvas.width = image.width * scale;
+    canvas.height = image.height * scale;
+    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+    const photo = { id: Date.now(), url: canvas.toDataURL("image/jpeg", .72), dim: .35,
+      blur: 0, zoom: 1, x: 50, y: 50, dark: true, accent: "#ff82bd", effect: "" };
+    photos.push(photo);
+    if (write("funPhotos", photos)) choose({ type: "photo", id: photo.id });
+    else photos.pop();
+  } catch { alert("Couldn't open that picture."); }
+}
+
+// ---------- SETTINGS PANEL ----------
+const studio = make("div", "appearance-card");
+$("settingsPage").querySelector(".section-heading").after(studio);
+$("funAppearanceControls")?.closest(".appearance-card").setAttribute("data-old-look", "");
+
+function editor(p) {
+  const wrap = make("div");
+  const field = (label, input, key) => {
+    if (input.type === "checkbox") input.checked = p[key];
+    else input.value = p[key];
+    input.oninput = () => {
+      p[key] = input.type === "checkbox" ? input.checked : input.value;
+      write("funPhotos", photos);
+      apply();
+    };
+    const row = make("label", "", label);
+    row.append(input);
+    wrap.append(row);
+  };
+  const range = (min, max, step) =>
+    Object.assign(make("input"), { type: "range", min, max, step });
+  const effect = make("select");
+  effect.add(new Option("No animation", ""));
+  Object.keys(themes).forEach(n => effect.add(new Option(`${themes[n][3]} ${n}`, n)));
+  field("Dim", range(0, .8, .05), "dim");
+  field("Blur", range(0, 14, 1), "blur");
+  field("Zoom", range(1, 2.5, .05), "zoom");
+  field("Left ↔ right", range(0, 100, 1), "x");
+  field("Up ↕ down", range(0, 100, 1), "y");
+  field("Button colour", Object.assign(make("input"), { type: "color" }), "accent");
+  field("Light text", Object.assign(make("input"), { type: "checkbox" }), "dark");
+  field("Animation on top", effect, "effect");
+  wrap.append(button("🗑 Delete this picture", () => {
+    if (!confirm("Delete this picture theme?")) return;
+    photos = photos.filter(x => x !== p);
+    write("funPhotos", photos);
+    choose({ type: "anim", name: "Aurora Waves" });
+  }, "secondary-btn"));
+  return wrap;
+}
+
+function draw() {
+  const animated = make("div", "tiles");
+  Object.entries(themes).forEach(([name, t]) => {
+    const tile = button(`${t[3]} ${name}`, () => choose({ type: "anim", name }),
+      "tile" + (current?.name === name ? " on" : ""));
+    tile.style.cssText = `background:linear-gradient(135deg,${t[0]});color:${t[2] ? "#fff" : "#2a2238"}`;
+    animated.append(tile);
+  });
+
+  const mine = make("div", "tiles"), file = make("input");
+  file.type = "file";
+  file.accept = "image/*";
+  file.hidden = true;
+  file.onchange = () => file.files[0] && addPhoto(file.files[0]);
+  photos.forEach(p => {
+    const tile = button("", () => choose({ type: "photo", id: p.id }),
+      "tile" + (current?.id === p.id ? " on" : ""));
+    tile.style.background = `url(${p.url}) center/cover`;
+    mine.append(tile);
+  });
+  mine.append(button("＋ Add picture", () => file.click(), "tile add"));
+
+  const list = make("div", "tiles fonts");
+  fonts.forEach(name => {
+    const tile = button(name, () => useFont(name), "font-tile" + (font === name ? " on" : ""));
+    tile.style.setProperty("font-family", `"${name}"`, "important");
+    list.append(tile);
+  });
+
+  const selected = current?.type === "photo" && photos.find(p => p.id === current.id);
+  studio.replaceChildren(make("h3", "", "🎨 Theme Studio"),
+    make("h4", "", "Animated themes"), animated,
+    make("h4", "", "My pictures"), mine, file, ...(selected ? [editor(selected)] : []),
+    make("h4", "", "Fonts"), list);
+}
+
+const style = make("style");
+style.textContent = `
+  [data-old-look]{display:none!important}
+  #studioBg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+  #studioBg .flow{position:absolute;inset:0;background-size:300% 300%;animation:flow 14s ease infinite}
+  #studioBg .picture{position:absolute;inset:0}
+  #studioBg span{position:absolute;opacity:.7;line-height:1;animation:linear infinite}
+  #studioBg .fall,#studioBg .rain{top:-40px!important;animation-name:drop}
+  #studioBg .rise{top:100%!important;animation-name:up}
+  #studioBg .twinkle{animation:blink ease-in-out infinite}
+  #studioBg .wander{animation:wander ease-in-out infinite alternate}
+  #studioBg .drift{left:-60px!important;font-size:40px!important;animation-name:across;animation-duration:30s!important}
+  #studioBg .meteor{top:-60px!important;animation-name:meteor}
+  @keyframes flow{0%,100%{background-position:0 0}50%{background-position:100% 100%}}
+  @keyframes drop{to{transform:translateY(115vh)}}
+  @keyframes up{to{transform:translateY(-115vh)}}
+  @keyframes blink{50%{opacity:.1;transform:scale(1.8)}}
+  @keyframes wander{to{transform:translate(60px,-70px)}}
+  @keyframes across{to{transform:translateX(130vw)}}
+  @keyframes meteor{to{transform:translate(-70vw,115vh)}}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .tiles .tile{height:74px;border-radius:18px;border:2px solid #fff6;font-weight:700;text-shadow:0 1px 3px #0005}
+  .tiles .add{background:#8884;color:var(--text)}
+  .tiles .font-tile{min-height:60px;background:#fff!important;color:#1d1630!important;border-radius:14px;font-size:14px;overflow-wrap:anywhere;padding:8px}
+  .tiles .on{outline:4px solid var(--accent);outline-offset:1px}
+`;
+document.head.append(style);
+
+apply();
+if (font) useFont(font);
+draw();
