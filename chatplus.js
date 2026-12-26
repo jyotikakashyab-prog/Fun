@@ -160,3 +160,51 @@ style.textContent = `
   .edited{font-size:10px;background:#0007;color:#fff!important;border-radius:8px;padding:0 6px}
 `;
 document.head.append(style);
+// ---------- SWIPE LEFT TO REPLY ----------
+let swipe = null, swiped = false;
+
+area.addEventListener("touchstart", e => {
+  const m = e.target.closest(".chat-message[data-id]");
+  swiped = false;
+  swipe = m && !e.target.closest("audio,video")
+    ? { m, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0 } : null;
+}, { passive: true });
+
+area.addEventListener("touchmove", e => {
+  if (!swipe) return;
+  const dx = e.touches[0].clientX - swipe.x, dy = e.touches[0].clientY - swipe.y;
+  if (Math.abs(dy) > Math.abs(dx) && !swiped) return swipe = null;
+  if (dx > -10) return;
+  swiped = true;
+  area.dispatchEvent(new Event("pointercancel")); // stops the hold menu
+  swipe.dx = Math.max(dx, -90);
+  swipe.m.style.transform = `translateX(${swipe.dx}px)`;
+}, { passive: true });
+
+function endSwipe() {
+  if (!swipe) return;
+  const { m, dx } = swipe;
+  swipe = null;
+  m.style.transition = "transform .2s";
+  m.style.transform = "";
+  setTimeout(() => m.style.transition = "", 200);
+  const d = messages.get(m.dataset.id);
+  if (dx > -60 || !d) return;
+  editing = null;
+  const { senderName, text } = d.data();
+  replying = { id: d.id, name: senderName || "Friend", text: short(text) };
+  navigator.vibrate?.(30);
+  banner(`↩️ ${replying.name}: ${replying.text}`);
+}
+area.addEventListener("touchend", endSwipe);
+area.addEventListener("touchcancel", endSwipe);
+
+// Don't let a swipe count as a tap
+area.addEventListener("click", e => {
+  if (!swiped) return;
+  swiped = false;
+  e.stopPropagation();
+}, true);
+
+area.style.touchAction = "pan-y";
+area.style.overflowX = "hidden";
