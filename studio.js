@@ -287,3 +287,18 @@ document.head.append(sectionStyle);
 
 apply();
 draw();
+// ---------- MORE AESTHETIC FONTS ----------
+const aesthetic = [
+  "Parisienne", "Allura", "Tangerine", "Alex Brush", "Homemade Apple", "Reenie Beanie",
+  "Nothing You Could Do", "Gloria Hallelujah", "DM Serif Display", "Abril Fatface",
+  "Marcellus", "Lobster Two", "Josefin Slab", "Poiret One", "Julius Sans One",
+  "La Belle Aurore", "Cormorant Upright", "Dawning of a New Day", "Mr Dafoe", "Forum",
+  "Gruppo", "Unica One", "Limelight", "Fascinate Inline"
+];
+const moreLink = make("link");
+moreLink.rel = "stylesheet";
+moreLink.href = "https://fonts.googleapis.com/css2?" +
+  aesthetic.map(f => "family=" + encodeURIComponent(f)).join("&") + "&display=swap";
+document.head.append(moreLink);
+fonts.splice(0, fonts.length, ...new Set([...fonts, ...aesthetic]));
+draw();
