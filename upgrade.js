@@ -235,3 +235,52 @@ if (nextEmail) {
   $("authEmail").value = nextEmail;
   sessionStorage.removeItem("funSwitchEmail");
 }
+// FOLLOW BACK
+const backBox = make("div");
+$("notificationsPage").querySelector(".section-heading").after(backBox);
+let backStops = [];
+
+onAuthStateChanged(auth, user => {
+  backStops.forEach(stop => stop());
+  backStops = [];
+  backBox.replaceChildren();
+  if (!user) return;
+
+  let followers = [], following = [], requested = [], turn = 0;
+
+  async function draw() {
+    const now = ++turn;
+    const rows = [];
+    for (const id of followers.filter(f => !following.includes(f))) {
+      const person = await userData(id);
+      if (!person) continue;
+      const item = make("div", "", "user-item");
+      item.dataset.uid = id;
+      const sent = requested.includes(id);
+      const b = button(sent ? "Requested" : "Follow back", async btn => {
+        btn.disabled = true;
+        await setDoc(doc(collection(db, "friendRequests")), {
+          from: user.uid,
+          fromName: user.displayName || "FUN User",
+          to: id,
+          status: "pending",
+          createdAt: serverTimestamp()
+        });
+      }, "primary-btn");
+      b.disabled = sent;
+      item.append(make("span", `${person.name || "FUN User"} follows you`), b);
+      rows.push(item);
+    }
+    if (now === turn) backBox.replaceChildren(...rows);
+  }
+
+  const watch = (name, field, use) => backStops.push(onSnapshot(
+    query(collection(db, name), where(field, "==", user.uid)),
+    snap => { use(snap.docs.map(d => d.data())); draw(); }
+  ));
+
+  watch("follows", "followingId", list => followers = list.map(f => f.followerId));
+  watch("follows", "followerId", list => following = list.map(f => f.followingId));
+  watch("friendRequests", "from", list =>
+    requested = list.filter(r => r.status === "pending").map(r => r.to));
+});
