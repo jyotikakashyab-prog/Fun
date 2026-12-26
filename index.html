@@ -6,23 +6,16 @@
   <meta name="theme-color" content="#100d18">
   <meta name="description" content="FUN — Share moments, memories and creativity.">
   <title>FUN — Social</title>
-
   <link rel="manifest" href="manifest.json">
-
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
-
   <link rel="stylesheet" href="style.css?v=4">
 </head>
-
 <body>
 
-<!-- HEADER -->
 <header class="topbar">
   <a class="brand" href="#" id="brandHome">FUN<span>.</span></a>
-
   <div class="header-actions">
     <button id="openCreate" class="icon-btn" aria-label="Create">＋</button>
     <button id="openMessages" class="icon-btn" aria-label="Messages">✉</button>
@@ -30,554 +23,210 @@
   </div>
 </header>
 
-
-<!-- AUTHENTICATION -->
 <section id="authScreen" class="auth-screen">
   <div class="auth-card">
-
     <h1 class="auth-logo">FUN<span>.</span></h1>
     <p>Share your world. Feel the moment.</p>
-
     <input id="authName" type="text" placeholder="Your name">
     <input id="authEmail" type="email" placeholder="Email address">
     <input id="authPassword" type="password" placeholder="Password">
-
     <button id="signupBtn" class="primary-btn">Create account</button>
     <button id="loginBtn" class="secondary-btn">Log in</button>
-
-    <!-- Hidden compatibility element for existing app.js.
-         It is not visible or usable. -->
-    <button id="googleBtn" type="button" hidden aria-hidden="true" tabindex="-1"></button>
-
     <p id="authMessage" class="message"></p>
-
   </div>
 </section>
 
-
-<!-- MAIN APP -->
 <main id="appScreen" hidden>
 
-
-  <!-- HOME -->
   <section id="homePage" class="page active">
-
-    <div class="section-heading">
-      <h2>Your world</h2>
-      <span>Moments &amp; updates</span>
-    </div>
-
-
-    <!-- STORIES -->
+    <div class="section-heading"><h2>Your world</h2><span>Moments &amp; updates</span></div>
     <div class="stories-area">
-
       <div class="stories-header">
         <h3>Stories</h3>
         <button id="createStoryBtn" class="text-btn">＋ Add story</button>
       </div>
-
       <div id="storiesList" class="stories-list"></div>
-
       <div class="story-actions">
         <button id="storyCameraBtn" class="secondary-btn">📷 Camera</button>
         <button id="storyGalleryBtn" class="secondary-btn">▧ Gallery</button>
         <input id="storyFile" type="file" accept="image/*,video/*" hidden>
       </div>
-
     </div>
-
-
-    <!-- NOTES -->
     <section class="notes-section">
-
-      <div class="section-heading">
-        <h3>Notes</h3>
-        <span>Disappear after 24 hours</span>
-      </div>
-
+      <div class="section-heading"><h3>Notes</h3><span>Disappear after 24 hours</span></div>
       <div class="note-composer">
-
-        <textarea
-          id="noteText"
-          maxlength="100"
-          placeholder="What's on your mind?"
-        ></textarea>
-
-        <div class="note-actions">
-          <button id="publishNoteBtn" class="primary-btn">
-            Share note
-          </button>
-        </div>
-
+        <textarea id="noteText" maxlength="100" placeholder="What's on your mind?"></textarea>
+        <div class="note-actions"><button id="publishNoteBtn" class="primary-btn">Share note</button></div>
         <p id="noteMessage" class="message"></p>
-
       </div>
-
       <div id="notesList" class="notes-list"></div>
-
     </section>
-
-
-    <!-- FEED -->
-    <div class="feed-heading">
-      <h3>For you</h3>
-    </div>
-
+    <div class="feed-heading"><h3>For you</h3></div>
     <div id="feed" class="feed"></div>
-
   </section>
 
-
-  <!-- REELS -->
   <section id="reelsPage" class="page" hidden>
-
-    <div class="section-heading">
-      <h2>Reels</h2>
-      <span>Short videos, big moments</span>
-    </div>
-
+    <div class="section-heading"><h2>Reels</h2><span>Short videos, big moments</span></div>
     <div id="reelsFeed" class="reels-feed"></div>
-
     <div class="reel-upload">
       <h3>Create a reel</h3>
-
       <input id="reelFile" type="file" accept="video/*">
-
-      <textarea
-        id="reelCaption"
-        placeholder="Write a caption..."
-      ></textarea>
-
-      <button id="publishReelBtn" class="primary-btn">
-        Share reel
-      </button>
-
+      <textarea id="reelCaption" placeholder="Write a caption..."></textarea>
+      <button id="publishReelBtn" class="primary-btn">Share reel</button>
       <p id="reelMessage" class="message"></p>
     </div>
-
   </section>
 
-
-  <!-- SNAP -->
   <section id="snapPage" class="page" hidden>
-
-    <div class="section-heading">
-      <h2>Snap</h2>
-      <span>Capture the moment</span>
-    </div>
-
+    <div class="section-heading"><h2>Snap</h2><span>Capture the moment</span></div>
     <div class="snap-studio">
-
       <div id="snapPreviewWrap" class="snap-preview-wrap">
-
-        <div class="snap-placeholder">
-          <span>📸</span>
-          <p>Your next moment starts here</p>
-        </div>
-
+        <div class="snap-placeholder"><span>📸</span><p>Your next moment starts here</p></div>
         <img id="snapPreview" hidden alt="Snap preview">
-
       </div>
-
       <div class="snap-controls">
-
-        <button id="snapCameraBtn" class="primary-btn">
-          Open camera
-        </button>
-
-        <label class="secondary-btn" for="snapFile">
-          Choose photo
-        </label>
-
+        <button id="snapCameraBtn" class="primary-btn">Open camera</button>
+        <label class="secondary-btn" for="snapFile">Choose photo</label>
         <input id="snapFile" type="file" accept="image/*" hidden>
-
-        <button id="snapClearBtn" class="secondary-btn">
-          Clear
-        </button>
-
+        <button id="snapClearBtn" class="secondary-btn">Clear</button>
       </div>
-
-      <select id="snapRecipient">
-        <option value="">Choose a friend…</option>
-      </select>
-
+      <select id="snapRecipient"><option value="">Choose a friend…</option></select>
       <textarea id="snapText" placeholder="Add a message..."></textarea>
-
-      <button id="sendSnapBtn" class="primary-btn">
-        Send Snap ↗
-      </button>
-
+      <button id="sendSnapBtn" class="primary-btn">Send Snap ↗</button>
       <p id="snapMessage" class="message"></p>
-
     </div>
-
-    <div class="section-heading">
-      <h3>Received Snaps</h3>
-    </div>
-
+    <div class="section-heading"><h3>Received Snaps</h3></div>
     <div id="receivedSnaps"></div>
-
   </section>
 
-
-  <!-- EXPLORE -->
   <section id="explorePage" class="page" hidden>
-
-    <div class="section-heading">
-      <h2>Explore</h2>
-      <span>Find your people</span>
-    </div>
-
-    <input
-      id="userSearch"
-      type="search"
-      placeholder="Search people..."
-    >
-
+    <div class="section-heading"><h2>Explore</h2><span>Find your people</span></div>
+    <input id="userSearch" type="search" placeholder="Search people...">
     <div id="exploreGrid" class="explore-grid"></div>
-
   </section>
 
-
-  <!-- FOLLOW REQUESTS -->
   <section id="requestsPage" class="page" hidden>
-
-    <div class="section-heading">
-      <h2>Follow requests</h2>
-    </div>
-
+    <div class="section-heading"><h2>Follow requests</h2></div>
     <div id="followRequests"></div>
-
   </section>
 
-
-  <!-- PROFILE -->
   <section id="profilePage" class="page" hidden>
-
     <div class="profile-header">
-
       <div id="profileAvatar" class="avatar large">F</div>
-
       <div class="profile-details">
         <h2 id="profileName">FUN User</h2>
         <p id="profileEmail"></p>
         <p id="profileBio"></p>
       </div>
-
     </div>
-
     <div class="profile-stats">
       <div><strong id="postCount">0</strong><span>Posts</span></div>
       <div><strong id="followerCount">0</strong><span>Followers</span></div>
       <div><strong id="followingCount">0</strong><span>Following</span></div>
     </div>
-
     <div class="profile-actions">
       <button id="editProfileBtn" class="primary-btn">Edit profile</button>
       <button id="logoutBtn" class="secondary-btn">Log out</button>
     </div>
-
-    <button
-      type="button"
-      class="primary-btn"
-      data-open-settings
-    >
-      ⚙️ Open Settings
-    </button>
-
-
-    <!-- PROFILE APPEARANCE -->
-    <div class="appearance-card">
-
-      <h3>Personalize FUN ✨</h3>
-      <p>Choose your favourite colours and fonts.</p>
-
-      <h4>Theme colour</h4>
-
-      <select class="theme-select">
-        <option value="pink">Blush Pink</option>
-        <option value="purple">Lavender Purple</option>
-        <option value="blue">Baby Blue</option>
-        <option value="mint">Soft Mint</option>
-        <option value="peach">Peach</option>
-        <option value="sage">Sage Green</option>
-        <option value="cream">Vanilla Cream</option>
-        <option value="dark">Midnight Dark</option>
-      </select>
-
-      <h4>Font style</h4>
-
-      <select class="font-select">
-        <option value="Poppins">Poppins</option>
-        <option value="Quicksand">Quicksand</option>
-        <option value="Nunito">Nunito</option>
-        <option value="Playfair Display">Playfair Display</option>
-        <option value="DM Sans">DM Sans</option>
-        <option value="Lora">Lora</option>
-        <option value="Outfit">Outfit</option>
-        <option value="Comfortaa">Comfortaa</option>
-      </select>
-
-      <button class="reset-appearance primary-btn" type="button">
-        Reset to Default
-      </button>
-
-    </div>
-
-
-    <div class="section-heading">
-      <h3>Your posts</h3>
-    </div>
-
+    <button type="button" class="primary-btn" data-open-settings>⚙️ Open Settings</button>
+    <div class="section-heading"><h3>Your posts</h3></div>
     <div id="myPosts" class="profile-posts"></div>
-
-
-    <div class="section-heading">
-      <h3>Profile views</h3>
-    </div>
-
+    <div class="section-heading"><h3>Profile views</h3></div>
     <div id="profileViews"></div>
-
   </section>
 
-
-  <!-- SETTINGS -->
   <section id="settingsPage" class="page" hidden>
-
-    <div class="section-heading">
-      <h2>Settings</h2>
-    </div>
-
-
-    <!-- APPEARANCE SETTINGS -->
+    <div class="section-heading"><h2>Settings</h2></div>
     <div class="appearance-card">
-
       <h3>✨ Appearance</h3>
       <p>Make FUN look the way you love.</p>
-
-      <h4>Choose your theme</h4>
-
-      <select class="theme-select">
-        <option value="pink">Blush Pink</option>
-        <option value="purple">Lavender Purple</option>
-        <option value="blue">Baby Blue</option>
-        <option value="mint">Soft Mint</option>
-        <option value="peach">Peach</option>
-        <option value="sage">Sage Green</option>
-        <option value="cream">Vanilla Cream</option>
-        <option value="dark">Midnight Dark</option>
-      </select>
-
-      <h4>Choose your font</h4>
-
-      <select class="font-select">
-        <option value="Poppins">Poppins</option>
-        <option value="Quicksand">Quicksand</option>
-        <option value="Nunito">Nunito</option>
-        <option value="Playfair Display">Playfair Display</option>
-        <option value="DM Sans">DM Sans</option>
-        <option value="Lora">Lora</option>
-        <option value="Outfit">Outfit</option>
-        <option value="Comfortaa">Comfortaa</option>
-      </select>
-
-      <button class="reset-appearance primary-btn" type="button">
-        Reset to Default
-      </button>
-
     </div>
-
-
-    <!-- PASSWORD & SECURITY -->
     <div class="appearance-card">
-
       <h3>🔐 Password &amp; Security</h3>
-
-      <p>
-        Forgot your password? Reset it through your registered email.
-      </p>
-
-      <button
-        id="resetPasswordBtn"
-        class="primary-btn"
-        type="button"
-      >
-        Reset Password
-      </button>
-
+      <p>Reset your password through your registered email.</p>
+      <button id="resetPasswordBtn" class="primary-btn" type="button">Reset Password</button>
       <p id="resetPasswordMessage" class="message"></p>
-
     </div>
-
   </section>
 
-
-  <!-- CREATE POST -->
   <section id="createPage" class="page" hidden>
-
-    <div class="section-heading">
-      <h2>Create post</h2>
-    </div>
-
-    <textarea
-      id="postText"
-      placeholder="Share something with the world..."
-    ></textarea>
-
+    <div class="section-heading"><h2>Create post</h2></div>
+    <textarea id="postText" placeholder="Share something with the world..."></textarea>
     <input id="postFile" type="file" accept="image/*,video/*">
-
-    <button id="publishBtn" class="primary-btn">
-      Publish post
-    </button>
-
+    <button id="publishBtn" class="primary-btn">Publish post</button>
     <p id="postMessage" class="message"></p>
-
   </section>
 
-
-  <!-- MESSAGES -->
   <section id="messagesPage" class="page" hidden>
-
     <div id="inboxScreen">
-
-      <div class="section-heading">
-        <h2>Messages</h2>
-      </div>
-
-      <input
-        id="newChatSearch"
-        type="search"
-        placeholder="Search people..."
-      >
-
+      <div class="section-heading"><h2>Messages</h2></div>
+      <input id="newChatSearch" type="search" placeholder="Search people...">
       <div id="newChatResults"></div>
       <div id="chatList"></div>
-
     </div>
-
-
-    <!-- CHAT WINDOW -->
     <div id="chatWindow" hidden>
-
       <div class="chat-topbar">
         <button id="backToInbox" type="button">←</button>
         <div id="chatHeader"></div>
       </div>
-
       <div id="chatMessages"></div>
-
       <div class="chat-composer">
-        <input
-          id="dmText"
-          type="text"
-          placeholder="Write a message..."
-        >
-
-        <button id="sendDmBtn" class="primary-btn" type="button">
-          Send
-        </button>
+        <input id="dmText" type="text" placeholder="Write a message...">
+        <button id="sendDmBtn" class="primary-btn" type="button">Send</button>
       </div>
-
     </div>
-
   </section>
 
-
-  <!-- NOTIFICATIONS -->
   <section id="notificationsPage" class="page" hidden>
-
-    <div class="section-heading">
-      <h2>Notifications</h2>
-    </div>
-
+    <div class="section-heading"><h2>Notifications</h2></div>
     <div id="notificationsList"></div>
-
   </section>
 
-
-  <!-- OTHER USER PROFILE -->
   <section id="otherProfilePage" class="page" hidden>
-
-    <button id="backToExplore" class="secondary-btn">
-      ← Back
-    </button>
-
+    <button id="backToExplore" class="secondary-btn">← Back</button>
     <div class="profile-header">
-
       <div id="otherAvatar" class="avatar large">U</div>
-
       <div class="profile-details">
         <h2 id="otherName"></h2>
         <p id="otherEmail"></p>
         <p id="otherBio"></p>
       </div>
-
     </div>
-
     <div class="profile-stats">
       <div><strong id="otherPostCount">0</strong><span>Posts</span></div>
       <div><strong id="otherFollowerCount">0</strong><span>Followers</span></div>
       <div><strong id="otherFollowingCount">0</strong><span>Following</span></div>
     </div>
-
     <div class="profile-actions">
       <button id="followBtn" class="primary-btn">Follow</button>
       <button id="messageUserBtn" class="secondary-btn">Message</button>
     </div>
-
     <div id="otherPosts" class="profile-posts"></div>
-
   </section>
 
 </main>
 
-
-<!-- BOTTOM NAVIGATION -->
 <nav id="bottomNav" class="bottom-nav" hidden>
-
-  <button class="nav-btn active" data-page="homePage">
-    ⌂<span>Home</span>
-  </button>
-
-  <button class="nav-btn" data-page="reelsPage">
-    ▷<span>Reels</span>
-  </button>
-
-  <button class="nav-btn" data-page="snapPage">
-    ◎<span>Snap</span>
-  </button>
-
-  <button class="nav-btn" data-page="explorePage">
-    ⌕<span>Explore</span>
-  </button>
-
-  <button class="nav-btn" data-page="profilePage">
-    ◉<span>Profile</span>
-  </button>
-
+  <button class="nav-btn active" data-page="homePage">⌂<span>Home</span></button>
+  <button class="nav-btn" data-page="reelsPage">▷<span>Reels</span></button>
+  <button class="nav-btn" data-page="snapPage">◎<span>Snap</span></button>
+  <button class="nav-btn" data-page="explorePage">⌕<span>Explore</span></button>
+  <button class="nav-btn" data-page="profilePage">◉<span>Profile</span></button>
 </nav>
 
-
-<!-- CAMERA MODAL -->
 <div id="cameraModal" class="modal" hidden>
-
   <div class="modal-content camera-content">
-
     <div class="modal-header">
       <h2 id="cameraModeLabel">LIVE FILTER STUDIO</h2>
       <button id="cameraClose">✕</button>
     </div>
-
     <div class="camera-stage">
       <video id="cameraVideo" autoplay playsinline muted></video>
       <img id="cameraImagePreview" hidden alt="Captured photo">
       <p id="cameraHint">Allow camera access to begin.</p>
     </div>
-
     <p id="cameraFilterName">ORIGINAL</p>
-
     <div id="filterStrip" class="filter-strip">
-
       <button class="filter-chip active" data-filter="none">Original</button>
       <button class="filter-chip" data-filter="warm">Warm</button>
       <button class="filter-chip" data-filter="pink">Pink</button>
@@ -586,9 +235,7 @@
       <button class="filter-chip" data-filter="mono">Mono</button>
       <button class="filter-chip" data-filter="dream">Dream</button>
       <button class="filter-chip" data-filter="sepia">Sepia</button>
-
     </div>
-
     <div class="camera-actions">
       <button id="cameraGallery">Gallery</button>
       <button id="cameraFlip">↻ Flip</button>
@@ -597,90 +244,46 @@
       <button id="cameraRetake" hidden>Retake</button>
       <button id="cameraUsePhoto" hidden>Use photo</button>
     </div>
-
     <input id="cameraGalleryInput" type="file" accept="image/*" hidden>
     <canvas id="cameraCanvas" hidden></canvas>
-
   </div>
-
 </div>
 
-
-<!-- PROFILE EDIT MODAL -->
 <div id="profileEditModal" class="modal" hidden>
-
   <div class="modal-content">
-
     <div class="modal-header">
       <h2>Edit profile</h2>
       <button id="profileEditClose">✕</button>
     </div>
-
     <div id="editAvatarPreview" class="avatar large">F</div>
-
     <div class="profile-photo-actions">
       <button id="chooseProfilePhoto" class="secondary-btn">Choose photo</button>
       <button id="takeProfilePhoto" class="secondary-btn">Take photo</button>
       <button id="removeProfilePhoto" class="secondary-btn">Remove photo</button>
     </div>
-
     <input id="profilePhotoInput" type="file" accept="image/*" hidden>
-
     <input id="editDisplayName" type="text" placeholder="Display name">
     <input id="editUsername" type="text" placeholder="Username">
-
     <textarea id="editBio" maxlength="160" placeholder="Your bio..."></textarea>
-
-    <button id="saveProfileBtn" class="primary-btn">
-      Save changes
-    </button>
-
+    <button id="saveProfileBtn" class="primary-btn">Save changes</button>
     <p id="profileEditMessage" class="message"></p>
-
   </div>
-
 </div>
 
-
-<!-- SNAP VIEWER -->
 <div id="snapViewer" class="modal" hidden>
-
   <div class="modal-content snap-viewer-content">
-
     <button id="snapViewerClose">✕</button>
-
     <div id="snapViewerContent"></div>
-
   </div>
-
 </div>
 
-
-<!-- TOAST -->
 <div id="toast" class="toast" role="status"></div>
 
-
-<!-- ERROR LOGGING -->
-<script>
-window.addEventListener("error", function(event) {
-  console.error(
-    "Page resource error:",
-    event.message || event.target?.src || event.target
-  );
-}, true);
-
-window.addEventListener("unhandledrejection", function(event) {
-  console.error("Unhandled promise rejection:", event.reason);
-});
-</script>
-
-
-<!-- APP MODULES -->
-<script type="module" src="app.js?v=20"></script>
-<script type="module" src="enhancements.js?v=13"></script>
-<script type="module" src="themes.js?v=5"></script>
+<script type="module" src="app.js?v=21"></script>
+<script type="module" src="enhancements.js?v=14"></script>
+<script type="module" src="themes.js?v=6"></script>
 <script type="module" src="features.js?v=6"></script>
 <script type="module" src="social.js?v=6"></script>
-
+<script type="module" src="upgrade.js?v=1"></script>
 </body>
 </html>
