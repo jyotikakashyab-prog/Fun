@@ -120,3 +120,51 @@ style.textContent = `
   @keyframes skyfall{to{transform:translate(40px,110vh) rotate(300deg)}}
 `;
 document.head.append(style);
+
+const sky2 = make("div");
+sky2.id = "sky2";
+document.body.append(sky2);
+const scenes = { "Auto (time of day)": "", "🌸 Blossom": "🌸", "⭐ Starry": "⭐", "🫧 Bubbles": "🫧",
+  "❄️ Snow": "❄️", "🌧️ Rain": "💧", "🦋 Butterflies": "🦋", "💗 Hearts": "💗",
+  "🏮 Lanterns": "🏮", "🐠 Ocean": "🐠", "✏️ My own": "own" };
+Object.assign(prefs, { scene: "Auto (time of day)", skyOwn: "", motion: "Fall", amount: 10, speed: 18, ...prefs });
+
+function drawSky() {
+  const h = new Date().getHours();
+  const auto = h >= 5 && h < 11 ? "🌸" : h >= 11 && h < 17 ? "☁️" : h >= 17 && h < 20 ? "🍂" : "⭐";
+  const chosen = scenes[prefs.scene];
+  const emoji = chosen === "own" ? prefs.skyOwn || "💜" : chosen || auto;
+  sky2.hidden = !prefs.sky;
+  sky2.replaceChildren(...Array.from({ length: +prefs.amount }, (_, i) => {
+    const s = make("span", prefs.motion, emoji);
+    s.style.cssText = `left:${(i * 37 + 5) % 96}%;top:${(i * 53) % 90}%;` +
+      `animation-duration:${32 - prefs.speed + i % 4 * 2}s;animation-delay:-${i * 2.7}s`;
+    return s;
+  }));
+}
+const range = (min, max) => Object.assign(input("range"), { min, max });
+const mySky = input("text");
+mySky.maxLength = 8;
+field("Sky scene", menu(Object.keys(scenes)), "scene");
+field("My sky emoji", mySky, "skyOwn");
+field("Sky movement", menu(["Fall", "Rise", "Drift", "Twinkle"]), "motion");
+field("How many", range(3, 30), "amount");
+field("Sky speed", range(4, 28), "speed");
+card.addEventListener("input", drawSky);
+setInterval(drawSky, 30 * 60 * 1000);
+drawSky();
+
+const skyStyle = make("style");
+skyStyle.textContent = `
+  #livingSky{display:none!important}
+  #sky2{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+  #sky2 span{position:absolute;font-size:18px;opacity:.4;animation:linear infinite}
+  #sky2 .Fall{top:-30px!important;animation-name:skyfall}
+  #sky2 .Rise{top:100%!important;animation-name:rise}
+  #sky2 .Drift{left:-40px!important;animation-name:drift2}
+  #sky2 .Twinkle{animation-name:twinkle}
+  @keyframes rise{to{transform:translateY(-115vh)}}
+  @keyframes drift2{to{transform:translateX(115vw)}}
+  @keyframes twinkle{50%{opacity:1;transform:scale(1.6)}}
+`;
+document.head.append(skyStyle);
