@@ -56,7 +56,13 @@ async function hangUp() {
 async function connect(video, mine) {
   stream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
   $("callLocal").srcObject = stream;
-  pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+    pc = new RTCPeerConnection({ iceServers: [
+    { urls: "stun:stun.relay.metered.ca:80" },
+    { urls: ["turn:standard.relay.metered.ca:80",
+             "turn:standard.relay.metered.ca:443",
+             "turns:standard.relay.metered.ca:443?transport=tcp"],
+      username: "YOUR_USERNAME", credential: "YOUR_PASSWORD" }
+  ] });
   stream.getTracks().forEach(t => pc.addTrack(t, stream));
   pc.ontrack = e => $("callRemote").srcObject = e.streams[0];
   const target = ref;
