@@ -200,41 +200,73 @@ onAuthStateChanged(auth, async user => {
   sync("followingId", "followerId", "followers");
   sync("followerId", "followingId", "following");
 });
-// SWITCH ACCOUNT (saves emails only, never passwords)
-const savedAccounts = () => {
-  try { return JSON.parse(localStorage.getItem("funAccounts")) || []; }
+// SWITCH ACCOUNT (one tap, no password)
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { updateCurrentUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const slotAuth = uid => getAuth(
+  getApps().find(a => a.name === "acc_" + uid) ||
+  initializeApp(getApp().options, "acc_" + uid));
+const slots = () => {
+  try { return JSON.parse(localStorage.getItem("funSlots")) || []; }
   catch { return []; }
 };
-const storeAccounts = list => localStorage.setItem("funAccounts", JSON.stringify(list));
+const saveSlots = list => localStorage.setItem("funSlots", JSON.stringify(list));
 
-async function switchTo(email) {
-  sessionStorage.setItem("funSwitchEmail", email);
+async function forget(uid) {
+  saveSlots(slots().filter(a => a.uid !== uid));
+  await signOut(slotAuth(uid));
+}
+
+async function switchTo(uid) {
+  const other = slotAuth(uid);
+  await other.authStateReady();
+  if (!other.currentUser) {
+    await forget(uid);
+    drawSwitch();
+    throw new Error("Please log in to that account again.");
+  }
   stopSync();
-  await signOut(auth);
+  await updateCurrentUser(auth, other.currentUser);
   location.reload();
 }
 
 const switchCard = make("div", "", "appearance-card");
 $("settingsPage").append(switchCard);
 
-onAuthStateChanged(auth, user => {
+function drawSwitch() {
+  const user = auth.currentUser;
   if (!user) return;
-  const others = savedAccounts().filter(e => e !== user.email);
-  storeAccounts([user.email, ...others].slice(0, 5));
-
+  const rows = slots().filter(a => a.uid !== user.uid).map(a => {
+    const row = make("div", "", "profile-actions");
+    row.append(
+      button(a.email, () => switchTo(a.uid)),
+      button("Remove", async () => { await forget(a.uid); drawSwitch(); }));
+    return row;
+  });
   switchCard.replaceChildren(
     make("h3", "Switch account"),
     make("p", "Signed in as " + user.email),
-    ...others.map(email => button(email, () => switchTo(email))),
-    button("＋ Add another account", () => switchTo(""), "primary-btn")
-  );
+    ...rows,
+    button("＋ Add another account", async () => {
+      stopSync();
+      await signOut(auth);
+      location.reload();
+    }, "primary-btn"));
+}
+
+onAuthStateChanged(auth, async user => {
+  if (!user) return;
+  await updateCurrentUser(slotAuth(user.uid), user);
+  const others = slots().filter(a => a.uid !== user.uid);
+  saveSlots([{ uid: user.uid, email: user.email }, ...others].slice(0, 5));
+  drawSwitch();
 });
 
-const nextEmail = sessionStorage.getItem("funSwitchEmail");
-if (nextEmail) {
-  $("authEmail").value = nextEmail;
-  sessionStorage.removeItem("funSwitchEmail");
-}
+// Logging out also removes that account from one-tap switching
+$("logoutBtn").addEventListener("click", () => {
+  if (auth.currentUser) forget(auth.currentUser.uid);
+});
 // FOLLOW BACK
 const backBox = make("div");
 $("notificationsPage").querySelector(".section-heading").after(backBox);
