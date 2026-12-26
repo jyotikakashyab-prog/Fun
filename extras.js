@@ -173,3 +173,36 @@ style.textContent = `
 `;
 document.head.append(style);
 float();
+
+// ---------- 24 MORE THEMES ----------
+[
+  ["🪷", "Lotus Pond", "#0f3d3a,#6b4a7a", "#ff8fb8,#c77dff", "#fff"],
+  ["🌌", "Aurora Dreams", "#031926,#1b5e4b,#3b1f5c", "#5cffc9,#5ab0ff", "#04202a"],
+  ["🍑", "Peach Fizz", "#ffd8be,#ffb4a2", "#e8590c,#e64980", "#fff"],
+  ["🫐", "Blueberry Jam", "#1b1446,#3d2c8d", "#748ffc,#b197fc", "#14103a"],
+  ["🕯️", "Candlelight", "#140d07,#4a2c12", "#ffc078,#ff922b", "#2b1500"],
+  ["🌧️", "Rainy Window", "#1c2b3a,#47627a", "#74c0fc,#91a7ff", "#0b1d33"],
+  ["🍭", "Candy Pop", "#ffc9f0,#c5f6fa", "#f06595,#7950f2", "#fff"],
+  ["🌵", "Desert Dusk", "#7a3b2e,#e8a87c", "#2b8a3e,#66a80f", "#fff"],
+  ["🐝", "Honey Bee", "#fff3bf,#ffd43b", "#343a40,#5c4300", "#ffe066"],
+  ["🦢", "Swan Lake", "#dce8f5,#f8f0fc", "#5c7cfa,#9775fa", "#fff"],
+  ["🍄", "Fairy Forest", "#132a13,#4f3b2a", "#ff6b6b,#f08c00", "#fff"],
+  ["🌺", "Hibiscus", "#4a0d2e,#a61e4d", "#ff922b,#ff6b6b", "#2b0a00"],
+  ["🧁", "Cupcake", "#fff0f6,#e5dbff", "#d6336c,#ae3ec9", "#fff"],
+  ["🎧", "Lofi Night", "#1a1423,#3d314a", "#b8a9c9,#e0aaff", "#1a1423"],
+  ["🪻", "Lilac Haze", "#e5dbff,#ffdeeb", "#7048e8,#be4bdb", "#fff"],
+  ["🐼", "Panda Calm", "#f1f3f5,#d3f9d8", "#212529,#495057", "#fff"],
+  ["🚀", "Space Trip", "#02010a,#14213d", "#fca311,#ff4d6d", "#1a0800"],
+  ["🍉", "Watermelon", "#d3f9d8,#ffe3e3", "#e03131,#f76707", "#fff"],
+  ["💎", "Crystal", "#0b132b,#1c5d99", "#a5f3fc,#c4b5fd", "#10173a"],
+  ["🌙", "Silver Night", "#0d1117,#30363d", "#ced4da,#f8f9fa", "#16181d"],
+  ["🐠", "Coral Reef", "#023e8a,#0096c7", "#ff7f50,#ff4d8d", "#fff"],
+  ["🍂", "Old Letters", "#e9d8b4,#c9a66b", "#6f4518,#8b5e34", "#fff"],
+  ["🎈", "Carnival", "#3a0ca3,#f72585", "#ffd60a,#fb8500", "#2b1500"],
+  ["🤍", "Pure Minimal", "#f8f9fa,#e9ecef", "#212529,#343a40", "#fff"]
+].forEach(([emoji, name, wall, mine, mineText]) => {
+  const label = `${emoji} ${name}`;
+  window.chatThemes[label] = [window.chatTile(emoji, wall),
+    `linear-gradient(135deg,${mine})`, mineText, "#ffffffec", "#2b2438"];
+  picker.insertBefore(new Option(label, label), picker.querySelector('[value="photo"]'));
+});
