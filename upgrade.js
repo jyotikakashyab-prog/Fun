@@ -197,6 +197,7 @@ const chatThemes = {
   "🖤 Neon Love": [tile("💜", "#050508,#1c0b2b"), "linear-gradient(135deg,#ff2d95,#7b2dff)", "#fff", "#1f1f2e", "#f5eaff"]
 };
 
+window.chatThemes = chatThemes; window.chatTile = tile;
 const chatStyle = make("style");
 chatStyle.textContent = `
   #chatMessages{border-radius:24px}
