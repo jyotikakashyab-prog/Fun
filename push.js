@@ -38,6 +38,10 @@ button.onclick = async () => {
   } catch (e) { alert("Couldn't turn on: " + e.message); }
 };
 card.append(button);
+navigator.serviceWorker.ready.then(async worker => {
+  if (Notification.permission === "granted" && await worker.pushManager.getSubscription())
+    button.textContent = "On for this phone ✓";
+});
 document.getElementById("settingsPage").append(card);
 
 let stops = [];
