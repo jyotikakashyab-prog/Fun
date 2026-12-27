@@ -453,3 +453,139 @@ setInterval(() => {
       paint(p, { background: "transparent" });
   });
 }, 1000);
+// ---------- NOTIFICATIONS + SOUNDS ----------
+(() => {
+  const tones = { Chime: [880, 1320], Bubble: [400, 800], Sparkle: [1047, 1319, 1568],
+    Bell: [660, 660, 660], Retro: [523, 784, 1047] };
+  const kinds = { message: "💬 Messages", call: "📞 Calls", other: "🔔 Other alerts" };
+  const picked = read("funSounds", { message: "Chime", call: "Bell", other: "Sparkle" });
+  const own = read("funOwnSounds", {});
+  let ctx, player, ring, limit;
+
+  navigator.serviceWorker?.register("sw.js").catch(console.warn);
+  document.addEventListener("pointerdown", () => {
+    ctx ||= new AudioContext();
+    ctx.resume();
+  });
+
+  function playOnce(name, loop) {
+    if (own[name]) {
+      player = new Audio(own[name]);
+      player.loop = loop;
+      player.play().catch(console.warn);
+      return;
+    }
+    ctx ||= new AudioContext();
+    ctx.resume();
+    (tones[name] || tones.Chime).forEach((freq, i) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime + i * .18;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(.25, t);
+      gain.gain.exponentialRampToValueAtTime(.001, t + .17);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + .18);
+    });
+  }
+
+  window.stopNotify = () => {
+    clearInterval(ring);
+    clearTimeout(limit);
+    player?.pause();
+  };
+
+  const play = kind => {
+    stopNotify();
+    const name = picked[kind], call = kind === "call";
+    playOnce(name, call);
+    if (!call) return;
+    if (!own[name]) ring = setInterval(() => playOnce(name), 1500);
+    limit = setTimeout(stopNotify, 30000);
+  };
+
+  // Call this when a message, call or alert arrives
+  window.notifyApp = async (kind, title, body = "") => {
+    play(kind);
+    navigator.vibrate?.(kind === "call" ? [500, 300, 500] : 200);
+    if (!document.hidden || window.Notification?.permission !== "granted") return;
+    const reg = await navigator.serviceWorker?.getRegistration();
+    reg?.showNotification(title, { body, tag: kind, renotify: true });
+  };
+
+  const card = make("div", "appearance-card");
+  studio.after(card);
+
+  function addSound(blob, name) {
+    if (blob.size > 300000) return alert("Use a shorter sound, under 300 KB.");
+    const reader = new FileReader();
+    reader.onload = () => {
+      const key = "🎵 " + name;
+      own[key] = reader.result;
+      if (write("funOwnSounds", own)) render();
+      else delete own[key];
+    };
+    reader.readAsDataURL(blob);
+  }
+
+  async function record(btn) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream), parts = [];
+      rec.ondataavailable = e => parts.push(e.data);
+      rec.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        const name = prompt("Name your sound", "My sound");
+        if (name) addSound(new Blob(parts, { type: rec.mimeType }), name);
+      };
+      rec.start();
+      btn.textContent = "🔴 Recording for 4 seconds...";
+      setTimeout(() => { rec.stop(); btn.textContent = "🎤 Record my own"; }, 4000);
+    } catch { alert("Allow the microphone to record a sound."); }
+  }
+
+  function render() {
+    const rows = Object.entries(kinds).map(([kind, label]) => {
+      const row = make("label", "", label + " "), select = make("select");
+      [...Object.keys(tones), ...Object.keys(own)].forEach(n => select.add(new Option(n, n)));
+      select.value = picked[kind];
+      select.onchange = () => {
+        picked[kind] = select.value;
+        write("funSounds", picked);
+        play(kind);
+      };
+      row.append(select, button("▶", () => play(kind)), button("■", stopNotify));
+      return row;
+    });
+
+    const allow = button("🔔 Allow phone notifications", async () => {
+      if (!window.Notification) return alert("This app or browser can't show web notifications.");
+      const result = await Notification.requestPermission();
+      alert(result === "granted" ? "Notifications allowed."
+        : "Blocked. Turn notifications on in your phone's settings for this app or site.");
+    });
+    const test = button("Test: tap, then leave the app", () =>
+      setTimeout(() => notifyApp("message", "Test message", "Notifications work"), 5000));
+
+    const file = make("input");
+    file.type = "file";
+    file.accept = "audio/*";
+    file.hidden = true;
+    file.onchange = () => file.files[0] &&
+      addSound(file.files[0], file.files[0].name.replace(/\.[^.]+$/, ""));
+
+    const removers = Object.keys(own).map(key => button("🗑 " + key, () => {
+      delete own[key];
+      write("funOwnSounds", own);
+      render();
+    }));
+
+    card.replaceChildren(make("h3", "", "🔔 Notifications & sounds"), allow, test, ...rows,
+      button("🎤 Record my own", e => record(e.target)),
+      button("＋ Add audio file", () => file.click()), file, ...removers);
+  }
+
+  const css = make("style");
+  css.textContent = "select{color:#1d1630;background:#fff;border-radius:10px;padding:6px;margin:6px}";
+  document.head.append(css);
+  render();
+})();
