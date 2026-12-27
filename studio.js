@@ -423,33 +423,33 @@ draw();
   css.textContent = ".notes-shut > :not(.notes-head){display:none!important}";
   document.head.append(css);
 })();
-// ---------- THEMED GLASS REPLY BAR ----------
-(() => {
-  const css = make("style");
-  css.textContent = `
-    .reply-glass{
-      background:color-mix(in srgb,var(--accent,#ff82bd) 22%,transparent)!important;
-      border:1px solid color-mix(in srgb,var(--accent,#ff82bd) 55%,transparent)!important;
-      backdrop-filter:blur(16px) saturate(140%);
-      -webkit-backdrop-filter:blur(16px) saturate(140%);
-    }
-    .reply-glass [placeholder^="Write a message"]{
-      background:#ffffff1f!important;
-      border-color:var(--accent,#ff82bd)!important;
-      color:#fff!important;
-    }
-    .reply-glass [placeholder^="Write a message"]::placeholder{color:#fffc}
-  `;
-  document.head.append(css);
+// ---------- REPLY BAR GLASS V2 ----------
+setInterval(() => {
+  const paint = (el, styles) => Object.entries(styles)
+    .forEach(([k, v]) => el.style.setProperty(k, v, "important"));
+  const findSend = el => [...el.querySelectorAll("button,[role=button],input,div,span")]
+    .find(x => (x.value || x.textContent).trim() === "Send");
 
-  const addGlass = () => {
-    const input = document.querySelector('[placeholder^="Write a message"]');
-    let bar = input?.parentElement;
-    while (bar && bar !== document.body &&
-      ![...bar.querySelectorAll("button")].some(b => b.textContent.trim() === "Send"))
-      bar = bar.parentElement;
-    if (bar && bar !== document.body) bar.classList.add("reply-glass");
-  };
-  new MutationObserver(addGlass).observe(document.body, { childList: true, subtree: true });
-  addGlass();
-})();
+  document.querySelectorAll('[placeholder^="Write a message" i]').forEach(input => {
+    let bar = input.parentElement;
+    while (bar && bar !== document.body && !findSend(bar)) bar = bar.parentElement;
+    if (!bar || bar === document.body) return;
+
+    let tint = getComputedStyle(findSend(bar)).backgroundColor;
+    if (tint === "rgba(0, 0, 0, 0)") tint = "var(--accent, #ff82bd)";
+    const mix = n => `color-mix(in srgb, ${tint} ${n}%, transparent)`;
+
+    paint(bar, {
+      background: mix(22),
+      border: `1px solid ${mix(55)}`,
+      "border-radius": "32px",
+      "backdrop-filter": "blur(14px) saturate(150%)",
+      "-webkit-backdrop-filter": "blur(14px) saturate(150%)"
+    });
+    paint(input, { background: "#ffffff1f", color: "#fff" });
+
+    // clear the black strip behind the bar
+    for (let p = bar.parentElement; p && p !== document.body && p.offsetHeight < 220; p = p.parentElement)
+      paint(p, { background: "transparent" });
+  });
+}, 1000);
