@@ -302,3 +302,40 @@ moreLink.href = "https://fonts.googleapis.com/css2?" +
 document.head.append(moreLink);
 fonts.splice(0, fonts.length, ...new Set([...fonts, ...aesthetic]));
 draw();
+// ---------- ALL FONTS IN ONE PLACE ----------
+const everyFont = [...new Set([...fonts,
+  "Poppins", "Nunito", "Outfit", "Quicksand", "Comfortaa", "Fredoka", "Baloo 2",
+  "Cormorant Garamond", "Lora", "Caveat", "Dancing Script", "Indie Flower", "Josefin Sans",
+  "Raleway", "Manrope", "Montserrat", "Kalam", "Figtree", "Satisfy", "Sacramento",
+  "Amatic SC", "Lobster", "Righteous", "Cinzel", "Patrick Hand", "Courgette",
+  "Gochi Hand", "Delius", "Itim", "Sriracha", "Marck Script", "Kaushan Script", "Yellowtail",
+  "Architects Daughter", "Bubblegum Sans", "Chewy", "Mali", "Gaegu", "Handlee", "Bad Script",
+  "Parisienne", "Allura", "Tangerine", "Alex Brush", "Homemade Apple", "Reenie Beanie",
+  "Nothing You Could Do", "Gloria Hallelujah", "DM Serif Display", "Abril Fatface",
+  "Marcellus", "Lobster Two", "Josefin Slab", "Poiret One", "Julius Sans One",
+  "La Belle Aurore", "Cormorant Upright", "Dawning of a New Day", "Mr Dafoe", "Forum",
+  "Gruppo", "Unica One", "Limelight", "Fascinate Inline"])];
+
+const allLink = make("link");
+allLink.rel = "stylesheet";
+allLink.href = "https://fonts.googleapis.com/css2?" +
+  everyFont.map(f => "family=" + encodeURIComponent(f)).join("&") + "&display=swap";
+document.head.append(allLink);
+
+const fontCard = make("div", "appearance-card");
+studio.after(fontCard);
+const studioDraw = draw;
+draw = function () {
+  studioDraw();
+  studio.querySelectorAll("details").forEach(d => {
+    if (d.querySelector("summary").textContent === "Fonts") d.remove();
+  });
+  const grid = make("div", "tiles fonts");
+  everyFont.forEach(name => {
+    const tile = button(name, () => useFont(name), "font-tile" + (font === name ? " on" : ""));
+    tile.style.setProperty("font-family", `"${name}"`, "important");
+    grid.append(tile);
+  });
+  fontCard.replaceChildren(make("h3", "", `🖋 Fonts (${everyFont.length})`), grid);
+};
+draw();
