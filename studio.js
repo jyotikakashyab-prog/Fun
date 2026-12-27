@@ -395,3 +395,31 @@ draw = function () {
   grid.remove();
 };
 draw();
+// ---------- TAP-TO-OPEN NOTES ----------
+(() => {
+  const title = [...document.querySelectorAll("h1,h2,h3")]
+    .find(h => h.textContent.trim() === "Notes");
+  const add = [...document.querySelectorAll("button")]
+    .find(b => b.textContent.includes("Leave a note"));
+  if (!title || !add) return;
+
+  let card = title.parentElement;
+  while (card && !card.contains(add)) card = card.parentElement;
+  if (!card || card === document.body) return;
+
+  const head = [...card.children].find(c => c.contains(title));
+  head.classList.add("notes-head");
+  card.classList.add("notes-shut");
+
+  const arrow = make("span", "", "▶ ");
+  title.prepend(arrow);
+  title.style.cursor = "pointer";
+  title.onclick = () => {
+    const shut = card.classList.toggle("notes-shut");
+    arrow.textContent = shut ? "▶ " : "▼ ";
+  };
+
+  const css = make("style");
+  css.textContent = ".notes-shut > :not(.notes-head){display:none!important}";
+  document.head.append(css);
+})();
