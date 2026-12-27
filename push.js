@@ -25,7 +25,8 @@ async function subscribe() {
   const worker = await navigator.serviceWorker.ready;
   const sub = await worker.pushManager.getSubscription() ||
     await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-  await setDoc(doc(db, "users", auth.currentUser.uid), { push: sub.endpoint }, { merge: true });
+    await setDoc(doc(db, "users", auth.currentUser.uid),
+    { push: sub.endpoint, pushKeys: sub.toJSON().keys }, { merge: true });
   button.textContent = "On for this phone ✓";
   status.textContent = "";
 }
