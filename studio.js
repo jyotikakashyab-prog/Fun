@@ -339,3 +339,59 @@ draw = function () {
   fontCard.replaceChildren(make("h3", "", `🖋 Fonts (${everyFont.length})`), grid);
 };
 draw();
+// ---------- FONTS IN TAP-TO-OPEN GROUPS ----------
+const fontGroups = {
+  "🌿 Clean & Modern": ["DM Sans", "Poppins", "Nunito", "Outfit", "Quicksand", "Josefin Sans",
+    "Raleway", "Manrope", "Montserrat", "Figtree", "Julius Sans One", "Gruppo"],
+  "📖 Elegant Serif": ["Playfair Display", "Cormorant Garamond", "Lora", "DM Serif Display",
+    "Marcellus", "Forum", "Italiana", "Cinzel", "Cinzel Decorative", "Cormorant Upright",
+    "Josefin Slab", "Abril Fatface"],
+  "💌 Cursive": ["Great Vibes", "Parisienne", "Allura", "Tangerine", "Alex Brush",
+    "La Belle Aurore", "Mr Dafoe", "Dancing Script", "Satisfy", "Sacramento", "Pacifico",
+    "Lobster", "Lobster Two", "Courgette", "Marck Script", "Kaushan Script", "Yellowtail"],
+  "✏️ Handwriting": ["Shadows Into Light", "Homemade Apple", "Reenie Beanie",
+    "Nothing You Could Do", "Gloria Hallelujah", "Dawning of a New Day", "Caveat",
+    "Indie Flower", "Kalam", "Amatic SC", "Patrick Hand", "Gochi Hand", "Architects Daughter",
+    "Gaegu", "Handlee", "Bad Script", "Permanent Marker", "Rock Salt"],
+  "🧸 Cute & Round": ["Comfortaa", "Fredoka", "Baloo 2", "Delius", "Itim", "Sriracha",
+    "Bubblegum Sans", "Chewy", "Mali", "Rubik Bubbles"],
+  "👾 Pixel & Sci-fi": ["Press Start 2P", "VT323", "Silkscreen", "Orbitron", "Audiowide"],
+  "🏰 Gothic & Vintage": ["UnifrakturCook", "MedievalSharp", "Special Elite", "Creepster",
+    "Poiret One", "Limelight"],
+  "🎉 Bold & Fun": ["Rubik Glitch", "Bungee Shade", "Monoton", "Bangers", "Luckiest Guy",
+    "Righteous", "Unica One", "Fascinate Inline"]
+};
+
+// UnifrakturCook only comes in bold, so it has to be requested that way
+const gothicLink = make("link");
+gothicLink.rel = "stylesheet";
+gothicLink.href = "https://fonts.googleapis.com/css2?family=UnifrakturCook:wght@700&display=swap";
+document.head.append(gothicLink);
+
+const flatDraw = draw;
+draw = function () {
+  flatDraw();
+  const grid = fontCard.querySelector(".fonts");
+  const tiles = new Map([...grid.children].map(t => [t.textContent, t]));
+  tiles.get("UnifrakturCook")?.style.setProperty("font-weight", "700");
+
+  const addGroup = (title, list) => {
+    if (!list.length) return;
+    const section = make("details"), inner = make("div", "tiles fonts");
+    const key = "font:" + title;
+    section.open = opened.has(key);
+    section.ontoggle = () => section.open ? opened.add(key) : opened.delete(key);
+    inner.append(...list);
+    section.append(make("summary", "", `${title} (${list.length})`), inner);
+    fontCard.append(section);
+  };
+
+  Object.entries(fontGroups).forEach(([title, names]) => {
+    const list = names.map(n => tiles.get(n)).filter(Boolean);
+    names.forEach(n => tiles.delete(n));
+    addGroup(title, list);
+  });
+  addGroup("✨ More fonts", [...tiles.values()]);
+  grid.remove();
+};
+draw();
