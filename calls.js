@@ -3,6 +3,9 @@ import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/
 import { getFirestore, doc, setDoc, updateDoc, deleteDoc, addDoc, collection, getDocs,
   query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+const TURN_USER = "b81fc14bb110134256119598";
+const TURN_PASSWORD = "XfWjePKn3doV5SES";
+
 const auth = getAuth(getApp()), db = getFirestore(getApp());
 const $ = id => document.getElementById(id);
 
@@ -56,12 +59,13 @@ async function hangUp() {
 async function connect(video, mine) {
   stream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
   $("callLocal").srcObject = stream;
-    pc = new RTCPeerConnection({ iceServers: [
+  pc = new RTCPeerConnection({ iceServers: [
     { urls: "stun:stun.relay.metered.ca:80" },
-    { urls: ["turn:standard.relay.metered.ca:80",
-             "turn:standard.relay.metered.ca:443",
-             "turns:standard.relay.metered.ca:443?transport=tcp"],
-      username: "YOUR_USERNAME", credential: "YOUR_PASSWORD" }
+    { urls: ["turn:global.relay.metered.ca:80",
+             "turn:global.relay.metered.ca:80?transport=tcp",
+             "turn:global.relay.metered.ca:443",
+             "turns:global.relay.metered.ca:443?transport=tcp"],
+      username: TURN_USER, credential: TURN_PASSWORD }
   ] });
   stream.getTracks().forEach(t => pc.addTrack(t, stream));
   pc.ontrack = e => $("callRemote").srcObject = e.streams[0];
@@ -73,8 +77,13 @@ async function connect(video, mine) {
   };
 }
 
-const listen = side => stops.push(onSnapshot(collection(ref, side), s =>
-  s.docChanges().forEach(c => c.type === "added" && pc?.addIceCandidate(c.doc.data()))));
+// Waits until the other side's description is set before adding network routes
+function listen(side) {
+  stops.push(onSnapshot(collection(ref, side), s =>
+    s.docChanges().forEach(c => {
+      if (c.type === "added") pc?.addIceCandidate(c.doc.data()).catch(console.warn);
+    })));
+}
 
 async function startCall(video) {
   const to = $("chatWindow").dataset.uid;
