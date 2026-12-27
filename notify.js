@@ -8,11 +8,10 @@ const $ = id => document.getElementById(id);
 navigator.serviceWorker?.register("sw.js");
 const off = () => localStorage.getItem("funNotifyOff");
 
-async function notify(title, body) {
-  if (off() || !document.hidden || window.Notification?.permission !== "granted") return;
-  const worker = await navigator.serviceWorker.ready;
-  worker.showNotification(title, { body, icon: "icon.svg", vibrate: [200, 100, 200] });
+function notify(kind, title, body) {
+  if (!off()) window.notifyApp?.(kind, title, body);
 }
+document.addEventListener("pointerdown", () => window.stopNotify?.());
 
 // Settings on/off button
 const card = document.createElement("div");
@@ -46,25 +45,29 @@ onAuthStateChanged(auth, user => {
   stops = [];
   if (!user) return;
   const started = Date.now(), seen = new Set();
-  const added = (q, fn) => stops.push(onSnapshot(q, s => s.docChanges().forEach(c => {
-    if (c.type === "added" && !seen.has(c.doc.ref.path)) { seen.add(c.doc.ref.path); fn(c.doc); }
-  })));
-  const isNew = d => d.data().createdAt?.toMillis() > started - 5000;
+  const listen = (q, fn) => stops.push(onSnapshot(q, s => s.docChanges().forEach(c => {
+    if (c.type === "removed") return;
+    const key = c.doc.ref.path + (c.doc.data().at || "");
+    if (!seen.has(key)) { seen.add(key); fn(c.doc); }
+  }), error => console.error("Notification listener:", error)));
+  const isNew = time => (time?.toMillis?.() ?? time) > started - 5000;
 
-  added(query(collection(db, "chats"), where("members", "array-contains", user.uid)), chat => {
-    added(query(collection(chat.ref, "messages"), orderBy("createdAt", "desc"), limit(1)), m => {
-      const { uid, senderName, text } = m.data();
-      if (uid === user.uid || !isNew(m)) return;
-      notify(senderName || "New message", text.startsWith("[") ? "Sent you something ✨"
+  listen(query(collection(db, "chats"), where("members", "array-contains", user.uid)), chat => {
+    listen(query(collection(chat.ref, "messages"), orderBy("createdAt", "desc"), limit(1)), m => {
+      const { uid, senderName, text = "", createdAt } = m.data();
+      if (uid === user.uid || !isNew(createdAt)) return;
+      notify("message", senderName || "New message", text.startsWith("[") ? "Sent you something ✨"
         : text.startsWith("https://res.cloudinary.com") ? "Sent a video 🎬" : text);
     });
   });
-  added(query(collection(db, "friendRequests"), where("to", "==", user.uid)), r => {
-    if (r.data().status === "pending" && isNew(r))
-      notify("Follow request", `${r.data().fromName} wants to follow you`);
+  listen(query(collection(db, "friendRequests"), where("to", "==", user.uid)), r => {
+    const { status, createdAt, fromName } = r.data();
+    if (status === "pending" && isNew(createdAt))
+      notify("other", "Follow request", `${fromName} wants to follow you`);
   });
-  added(query(collection(db, "calls"), where("to", "==", user.uid)), c => {
-    if (c.data().at > started - 5000) notify("Incoming call 📞", c.data().fromName);
+  listen(query(collection(db, "calls"), where("to", "==", user.uid)), c => {
+    const { at, fromName } = c.data();
+    if (isNew(at)) notify("call", "Incoming call 📞", fromName);
   });
 });
 
