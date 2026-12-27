@@ -44,10 +44,19 @@ button.onclick = async () => {
   } catch (e) { failed(e); }
 };
 
-async function ping(uid) {
-  const address = (await getDoc(doc(db, "users", uid))).data()?.push;
-  if (address) fetch(SERVER, { method: "POST", body: address }).catch(console.warn);
+async function ping(uid, kind, body) {
+  const data = (await getDoc(doc(db, "users", uid))).data();
+  if (!data?.push || !data.pushKeys) return;
+  fetch(SERVER, { method: "POST", body: JSON.stringify({
+    token: await auth.currentUser.getIdToken(),
+    sub: { endpoint: data.push, keys: data.pushKeys }, kind, body
+  }) }).catch(console.warn);
 }
+
+const preview = text => text.startsWith("[voice:") ? "🎤 Voice message"
+  : text.startsWith("[reel:") ? "🎬 Shared a reel"
+  : text.startsWith("[") ? "✨ Sticker"
+  : text.startsWith("https://res.cloudinary.com") ? "🎬 Video" : text;
 
 let stops = [];
 onAuthStateChanged(auth, user => {
@@ -70,9 +79,12 @@ onAuthStateChanged(auth, user => {
       seen.add(chat.id);
       const other = chat.data().members.find(m => m !== user.uid);
       stops.push(onSnapshot(query(collection(chat.ref, "messages"), orderBy("createdAt", "desc"), limit(1)),
-        m => m.docs[0] && once(m.docs[0], data => data.uid === user.uid && ping(other))));
+        m => m.docs[0] && once(m.docs[0],
+          data => data.uid === user.uid && ping(other, "message", preview(data.text)))));
     })));
-  for (const name of ["friendRequests", "calls"])
-    stops.push(onSnapshot(query(collection(db, name), where("from", "==", user.uid)),
-      s => s.docs.forEach(d => once(d, data => ping(data.to)))));
+  stops.push(onSnapshot(query(collection(db, "friendRequests"), where("from", "==", user.uid)),
+    s => s.docs.forEach(d => once(d, data => ping(data.to, "follow", "sent you a follow request")))));
+  stops.push(onSnapshot(query(collection(db, "calls"), where("from", "==", user.uid)),
+    s => s.docs.forEach(d => once(d, data =>
+      ping(data.to, "call", data.video ? "📹 Incoming video call" : "📞 Incoming call")))));
 });
