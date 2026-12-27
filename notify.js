@@ -36,7 +36,6 @@ allow.onclick = async () => {
 };
 label();
 card.append(allow);
-$("settingsPage").append(card);
 
 // Messages, follow requests and calls
 let stops = [];
