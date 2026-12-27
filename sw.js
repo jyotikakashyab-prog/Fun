@@ -1,15 +1,15 @@
 self.addEventListener("fetch", () => {});
 
 self.addEventListener("push", event => {
-  let data = {};
-  try { data = event.data.json(); } catch {}
-  const call = data.kind === "call";
-  event.waitUntil(self.registration.showNotification(data.title || "New notification", {
-    body: data.body || "",
-    tag: data.kind || "other",
-    renotify: true,
-    requireInteraction: call,
-    vibrate: call ? [500, 300, 500, 300, 500] : [200]
+  event.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    if (list.some(c => c.visibilityState === "visible")) return;
+    return self.registration.showNotification("FUN 🌷", {
+      body: "Something new is waiting for you",
+      icon: "icon-192%20(1).png",
+      tag: "fun",
+      renotify: true,
+      vibrate: [300, 100, 300]
+    });
   }));
 });
 
