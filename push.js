@@ -9,47 +9,53 @@ const PUBLIC_KEY = "BLO8ZiFmAZ9A2s0ccdPW6HLYz4L3tG8dXnjUeWNS-6EqFpDhIPVQzUQ2hMSR
 const auth = getAuth(getApp()), db = getFirestore(getApp());
 const key = Uint8Array.from(atob(PUBLIC_KEY.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
 
-async function subscribe() {
-  await navigator.serviceWorker.register("sw.js");
-  const worker = await navigator.serviceWorker.ready;
-  const sub = await worker.pushManager.getSubscription() ||
-    await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-  await setDoc(doc(db, "users", auth.currentUser.uid), { push: sub.endpoint }, { merge: true });
-}
-
-async function ping(uid) {
-  const address = (await getDoc(doc(db, "users", uid))).data()?.push;
-  if (address) fetch(SERVER, { method: "POST", body: address }).catch(console.warn);
-}
-
 const card = document.createElement("div");
 card.className = "appearance-card";
 card.innerHTML = "<h3>📲 Alerts when the app is closed</h3>";
 const button = document.createElement("button");
 button.type = "button";
 button.className = "primary-btn";
-button.textContent = "Turn on for this phone";
+button.textContent = "Checking…";
+const status = document.createElement("p");
+card.append(button, status);
+document.getElementById("settingsPage").append(card);
+
+async function subscribe() {
+  await navigator.serviceWorker.register("sw.js");
+  const worker = await navigator.serviceWorker.ready;
+  const sub = await worker.pushManager.getSubscription() ||
+    await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  await setDoc(doc(db, "users", auth.currentUser.uid), { push: sub.endpoint }, { merge: true });
+  button.textContent = "On for this phone ✓";
+  status.textContent = "";
+}
+
+function failed(e) {
+  button.textContent = "Turn on for this phone";
+  status.textContent = "Couldn't turn on: " + e.message;
+}
+
 button.onclick = async () => {
   try {
     if (await Notification.requestPermission() !== "granted")
-      return alert("Allow notifications in phone settings.");
+      throw new Error("Allow notifications in phone settings.");
     await subscribe();
-    button.textContent = "On for this phone ✓";
-  } catch (e) { alert("Couldn't turn on: " + e.message); }
+  } catch (e) { failed(e); }
 };
-card.append(button);
-navigator.serviceWorker.ready.then(async worker => {
-  if (Notification.permission === "granted" && await worker.pushManager.getSubscription())
-    button.textContent = "On for this phone ✓";
-});
-document.getElementById("settingsPage").append(card);
+
+async function ping(uid) {
+  const address = (await getDoc(doc(db, "users", uid))).data()?.push;
+  if (address) fetch(SERVER, { method: "POST", body: address }).catch(console.warn);
+}
 
 let stops = [];
 onAuthStateChanged(auth, user => {
   stops.forEach(s => s());
   stops = [];
   if (!user) return;
-  if (window.Notification?.permission === "granted") subscribe().catch(console.warn);
+  if (window.Notification?.permission === "granted") subscribe().catch(failed);
+  else button.textContent = "Turn on for this phone";
+
   const started = Date.now(), seen = new Set();
   const once = (d, fn) => {
     if (seen.has(d.ref.path)) return;
