@@ -423,3 +423,33 @@ draw();
   css.textContent = ".notes-shut > :not(.notes-head){display:none!important}";
   document.head.append(css);
 })();
+// ---------- THEMED GLASS REPLY BAR ----------
+(() => {
+  const css = make("style");
+  css.textContent = `
+    .reply-glass{
+      background:color-mix(in srgb,var(--accent,#ff82bd) 22%,transparent)!important;
+      border:1px solid color-mix(in srgb,var(--accent,#ff82bd) 55%,transparent)!important;
+      backdrop-filter:blur(16px) saturate(140%);
+      -webkit-backdrop-filter:blur(16px) saturate(140%);
+    }
+    .reply-glass [placeholder^="Write a message"]{
+      background:#ffffff1f!important;
+      border-color:var(--accent,#ff82bd)!important;
+      color:#fff!important;
+    }
+    .reply-glass [placeholder^="Write a message"]::placeholder{color:#fffc}
+  `;
+  document.head.append(css);
+
+  const addGlass = () => {
+    const input = document.querySelector('[placeholder^="Write a message"]');
+    let bar = input?.parentElement;
+    while (bar && bar !== document.body &&
+      ![...bar.querySelectorAll("button")].some(b => b.textContent.trim() === "Send"))
+      bar = bar.parentElement;
+    if (bar && bar !== document.body) bar.classList.add("reply-glass");
+  };
+  new MutationObserver(addGlass).observe(document.body, { childList: true, subtree: true });
+  addGlass();
+})();
